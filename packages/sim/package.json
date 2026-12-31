@@ -1,0 +1,9 @@
+{
+  "name": "@homestead/sim",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "test": "vitest run", "typecheck": "tsc --noEmit" },
+  "dependencies": { "@homestead/shared": "workspace:*" }
+}

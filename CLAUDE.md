@@ -32,6 +32,7 @@ Read `docs/GAME_DESIGN.md` before making design decisions. `prototype/index.html
 
 ## Commands (fill in as they're created)
 
-- `pnpm dev`: run web + api
+- `pnpm dev`: run web + api (not created yet)
 - `pnpm test`: all tests
 - `pnpm lint`: lint and type-check
+- `pnpm format`: Prettier over `packages/`

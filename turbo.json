@@ -1,0 +1,9 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": ["tsconfig.base.json", "prototype/index.html"],
+  "tasks": {
+    "transit": { "dependsOn": ["^transit"] },
+    "test": { "dependsOn": ["transit"] },
+    "typecheck": { "dependsOn": ["transit"] }
+  }
+}
