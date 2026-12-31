@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Homestead planner</title>
+<meta name="claude:search" content="A phone-first family homestead and farm planning game. Players lay out a plot from a photo or a made-up acreage, drag on houses, barns, gardens, coops, orchards and livestock, enter their family and skills, manage cash, outside income and loans, and play month by month through challenge events. It looks like a sunny top-down farm map with a game HUD, similar to a farming sim or city builder.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121a15);--ink:light-dark(#1f3326,#e8efe6);--soft:light-dark(#5b6d60,#a6b5aa);--line:light-dark(#e3e9e1,#28362c);--card:light-dark(#f3f7f0,#1a261e);--grass:#5f9e3f;--deep:#23402a;--sun:#f2b632;--sky:#7cc4e8;--red:#c8432f;--g0:light-dark(#77b24f,#2f5a2a);--g1:light-dark(#6aa746,#28502a);--g2:light-dark(#86bd5c,#366532);--out:light-dark(#5a8f3c,#213f22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh;padding-top:env(safe-area-inset-top)}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 14px;background:var(--card);font-weight:800}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input,select{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);width:100%}
+label{font-size:13px;color:var(--soft);font-weight:700;display:grid;gap:4px}
+.pri{background:var(--sun);color:#2a1f00}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.muted{color:var(--soft);font-size:13px}
+.neg{color:var(--red)}.pos{color:#3f8a2c}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#hud{background:var(--deep);color:#fff;padding:8px 12px 10px;display:grid;gap:6px}
+#hud .top{display:flex;align-items:center;gap:8px}
+#hud .nm{flex:1;display:grid}
+#hud h1{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud .date{font-size:12px;opacity:.8;font-weight:700}
+#hud .stats{display:flex;gap:16px;align-items:flex-end}
+#hud .cash{font:800 24px/1 "Baloo 2",sans-serif}
+#hud .stat{font-size:12px;opacity:.85;font-weight:700}
+#hud .stat b{display:block;font-size:15px;opacity:1}
+#hud .ic{background:rgba(255,255,255,.12);color:#fff;min-width:44px;padding:0 10px}
+.labor{height:6px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden;width:90px;margin-top:3px}
+.labor i{display:block;height:100%;background:var(--sun)}
+claude-share{--claude-color:#fff}
+</style>
+<header id="hud">
+  <div class="top"><div class="nm"><h1 id="farmName">Homestead</h1><span class="date" id="date"></span></div><claude-share></claude-share><button class="ic" id="setupBtn" aria-label="New game and settings">New</button><button class="pri" id="next">Next month ▸</button></div>
+  <div class="stats">
+    <div><div class="stat">Cash</div><div class="cash" id="cash"></div></div>
+    <div class="stat">Net per month<b id="net"></b></div>
+    <div class="stat">Labor<b id="laborTxt"></b><div class="labor"><i id="laborBar"></i></div></div>
+  </div>
+</header>
+
+<style>
+#mapWrap{position:relative;flex:1 1 auto;min-height:200px;background:var(--out);overflow:hidden}
+#map{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#map .it{cursor:grab}
+#map .sel .hl{stroke:var(--sun);stroke-width:3;fill:none;vector-effect:non-scaling-stroke;stroke-dasharray:6 4}
+.zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}
+.zoom button{background:rgba(255,255,255,.92);color:#1f3326;min-width:44px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+#selbar{position:absolute;left:10px;right:66px;bottom:10px;background:var(--bg);border-radius:14px;padding:8px 10px;box-shadow:0 4px 16px rgba(0,0,0,.25);display:none;gap:8px;align-items:center}
+#selbar.on{display:flex}
+#selbar .t{flex:1;font-size:13px;line-height:1.3}
+#selbar .t b{display:block;font-size:15px}
+#selbar button{min-width:44px;padding:0 10px}
+#modeTag{position:absolute;left:10px;top:10px;background:rgba(18,30,20,.75);color:#fff;font-size:12px;font-weight:800;padding:4px 10px;border-radius:20px}
+#toast{position:absolute;left:50%;top:50px;transform:translateX(-50%);background:#1f3326;color:#fff;padding:8px 14px;border-radius:12px;font-size:14px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
+#toast.on{opacity:1}
+</style>
+<div id="mapWrap">
+  <svg id="map" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
+  <span id="modeTag"></span>
+  <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit plot">⤢</button></div>
+  <div id="selbar"><div class="t" id="selTxt"></div><button id="rotBtn" aria-label="Rotate">⟳</button><button id="dupBtn" aria-label="Duplicate">⧉</button><button id="delBtn" aria-label="Remove">✕</button></div>
+  <div id="toast" role="status"></div>
+</div>
+
+<style>
+#sheet{flex:0 0 44dvh;height:44dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column;border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+#tabs{display:flex;overflow-x:auto;gap:4px;padding:6px 8px;border-bottom:1px solid var(--line)}
+#tabs button{flex:1 0 auto;background:none;font-size:14px;color:var(--soft);min-height:40px}
+#tabs button[aria-selected=true]{background:var(--card);color:var(--ink)}
+#pane{flex:1;min-height:0;overflow-y:auto;padding:12px;display:grid;gap:12px;align-content:start}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.cat{display:grid;gap:4px;text-align:left;padding:8px;min-height:0;border-radius:14px;font-weight:600;background:var(--card)}
+.cat svg{width:100%;height:64px;background:var(--g0);border-radius:10px}
+.cat b{font-size:14px;line-height:1.2}
+.cat span{font-size:12px;color:var(--soft)}
+.box{background:var(--card);border-radius:14px;padding:12px;display:grid;gap:10px}
+.box h3{font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:34px;padding:0 10px;border-radius:20px;font-size:13px;background:var(--bg);border:1px solid var(--line);font-weight:700}
+.chip[aria-pressed=true]{background:var(--grass);color:#fff;border-color:var(--grass)}
+.line{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:60px}
+.bars i{flex:1;background:var(--grass);border-radius:3px 3px 0 0;min-height:2px}
+.bars i.n{background:var(--red)}
+.log{font-size:14px;display:grid;gap:6px}
+.log div{padding:6px 8px;background:var(--card);border-radius:8px}
+.src a{color:inherit;font-size:13px;display:block;overflow-wrap:anywhere}
+</style>
+<section id="sheet">
+  <nav id="tabs" role="tablist"></nav>
+  <div id="pane"></div>
+</section>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(10,20,12,.6);display:none;align-items:flex-end;justify-content:center;z-index:9;padding:12px}
+.ov.on{display:flex}
+.dlg{background:var(--bg);border-radius:20px;width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;padding:18px;display:grid;gap:12px}
+.dlg h2{font-size:28px}
+.dlg .art{height:90px;border-radius:14px;background:linear-gradient(var(--sky),#bfe4f5 60%,var(--grass) 60%)}
+.choice{display:grid;text-align:left;padding:10px 14px;gap:2px}
+.choice small{font-weight:600;color:var(--soft)}
+</style>
+<div class="ov" id="evOv"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="evTitle"><div class="art" id="evArt"></div><h2 id="evTitle"></h2><p id="evText" style="margin:0"></p><div id="evChoices" style="display:grid;gap:8px"></div></div></div>
+
+<div class="ov" id="setOv"><form class="dlg" id="setForm" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <h2 id="setTitle">New homestead</h2>
+  <label>Homestead name<input id="sName" value="Willow Creek"></label>
+  <div class="grid2">
+    <label>Plot size (acres)<input id="sAcres" type="number" min="0.5" step="0.5" value="5"></label>
+    <label>Aerial photo (optional)<input id="sPhoto" type="file" accept="image/*"></label>
+  </div>
+  <div class="grid2">
+    <label>Starting cash ($)<input id="sCash" type="number" min="0" step="1000" value="50000"></label>
+    <label>Outside income ($/month)<input id="sOut" type="number" min="0" step="100" value="6000"></label>
+  </div>
+  <div class="grid2">
+    <label>Mode<select id="sMode"><option value="plan">Planning (sandbox)</option><option value="challenge">Challenge</option></select></label>
+    <label>Difficulty<select id="sDiff"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
+  </div>
+  <p class="muted" style="margin:0">A photo, a listing screenshot or a satellite capture is stretched to fit your plot size. Your family carries over; set them up in the Family tab.</p>
+  <div class="row"><button type="button" id="sCancel">Cancel</button><button class="pri" style="flex:1">Start</button></div>
+</form></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString();
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const SKILLS=['carpentry','gardening','animals','mechanic','finance','cooking'];
+const SKILL_FX={carpentry:'Buildings cost 10% less',gardening:'Crops +15%',animals:'Livestock +15%',mechanic:'Repairs half price',finance:'Loans 0.5% cheaper',cooking:'Food sells +10% (canning, baking)'};
+const MARKET0={eggs:{label:'Eggs, farm-direct',unit:'dozen',price:4.5},produce:{label:'Garden vegetables',unit:'lb',price:2.5},apples:{label:'Apples',unit:'lb',price:1.8},honey:{label:'Raw honey',unit:'lb',price:10},beef:{label:'Freezer beef, hanging',unit:'lb',price:5.5},feed:{label:'Layer feed',unit:'50 lb bag',price:20},hay:{label:'Hay',unit:'small bale',price:9},build:{label:'Home construction',unit:'sq ft',price:165},outbuild:{label:'Pole barn / shop',unit:'sq ft',price:30}};
+const CAT=[
+{id:'house',name:'Farmhouse',kind:'house',w:50,h:40,sqft:2000,rate:'build',upkeep:250,desc:'2,000 sq ft, 3 bed'},
+{id:'cabin',name:'Guest cabin',kind:'cabin',w:24,h:16,sqft:384,rate:'build',upkeep:60,desc:'384 sq ft'},
+{id:'barn',name:'Pole barn',kind:'barn',w:60,h:40,sqft:2400,rate:'outbuild',upkeep:80,hrs:1,desc:'Hay, equipment'},
+{id:'shop',name:'Workshop',kind:'shop',w:30,h:24,sqft:720,rate:'outbuild',upkeep:40,desc:'Tools and repairs'},
+{id:'green',name:'Greenhouse',kind:'green',w:40,h:20,cost:12000,upkeep:60,hrs:6,skill:'gardening',make:{item:'produce',qty:120,season:'gh'},desc:'Year-round veg'},
+{id:'garden',name:'Garden beds',kind:'garden',w:40,h:30,cost:1500,upkeep:20,hrs:5,skill:'gardening',make:{item:'produce',qty:160,season:'grow'},desc:'May–Oct harvest'},
+{id:'orchard',name:'Orchard, 20 trees',kind:'orchard',w:70,h:60,cost:4000,upkeep:30,hrs:3,skill:'gardening',make:{item:'apples',qty:500,season:'fall',mature:24},desc:'Bears after 2 years'},
+{id:'coop',name:'Coop, 15 hens',kind:'coop',w:24,h:16,cost:2500,hrs:3,skill:'animals',feed:2,make:{item:'eggs',qty:30,season:'eggs'},desc:'~30 dozen a month'},
+{id:'bees',name:'Beehives (4)',kind:'bees',w:16,h:10,cost:1200,hrs:1,skill:'animals',make:{item:'honey',qty:40,season:'summer'},desc:'Honey Jul–Sep'},
+{id:'cattle',name:'Pasture + 2 steers',kind:'cattle',w:200,h:200,cost:9000,hrs:4,skill:'animals',hay:20,make:{item:'beef',qty:1200,season:'oct'},desc:'~1 acre, sold in Oct'},
+{id:'pond',name:'Pond',kind:'pond',w:90,h:60,cost:8000,upkeep:10,desc:'Water, wildlife'},
+{id:'well',name:'Well + pump',kind:'well',w:10,h:10,cost:15000,upkeep:15,desc:'Water supply'},
+{id:'solar',name:'Solar, 10 kW',kind:'solar',w:30,h:20,cost:22000,upkeep:10,save:160,desc:'Saves ~$160/mo'}];
+const SEASON={all:()=>1,eggs:c=>[.6,.7,1,1,1,1,1,1,1,.9,.7,.6][c],gh:c=>[.6,.6,.8,1,1,1,1,1,1,1,.8,.6][c],grow:c=>[0,0,0,.4,1,1,1,1,1,.6,0,0][c],summer:c=>c>=6&&c<=8?1:0,fall:c=>c>=7&&c<=9?1:0,oct:c=>c==9?1:0};
+const ROOFS={Clay:'#9a4a35',Slate:'#4f5a63',Forest:'#3f5e3a',Barn:'#b23a2e',Sand:'#b59a6a'};
+const DIFF={easy:{p:.3,sev:.7,good:.6},normal:{p:.45,sev:1,good:.45},hard:{p:.65,sev:1.5,good:.3}};
+
+let S, vb, sel=null, tab='build', bg=null;
+try{bg=localStorage.getItem('hs-bg')}catch(e){}
+
+function sample(){
+  const s={name:'Willow Creek',acres:5,cash:120000,outside:7500,mode:'challenge',diff:'normal',month:0,startYear:2027,items:[],custom:[],mods:[],loans:[],log:[],hist:[],market:JSON.parse(JSON.stringify(MARKET0)),src:[],uid:1,
+    family:[{name:'Dad',age:52,hrs:15,skills:['carpentry','mechanic']},{name:'Mom',age:50,hrs:20,skills:['gardening','cooking','finance']},{name:'Son',age:24,hrs:10,skills:['animals']},{name:'Daughter-in-law',age:23,hrs:8,skills:['gardening']}]};
+  S=s;
+  const L={amt:250000,apr:6.5,yrs:30};L.pay=pmt(L.amt,L.apr,L.yrs);L.bal=L.amt;L.name='Mortgage';s.loans.push(L);s.cash+=L.amt;
+  [['house',200,90],['garden',90,200],['coop',150,170],['well',270,150],['orchard',300,260]].forEach(([t,x,y])=>{s.cash-=costOf(tpl(t));s.items.push({uid:s.uid++,tid:t,x,y,rot:0,built:0})});
+  s.log.push({m:0,txt:'Sample homestead loaded: a 5-acre plot with a farmhouse, garden, coop, well and young orchard, financed with a 30-year mortgage.'});
+  return s;
+}
+const side=()=>Math.sqrt(S.acres*43560);
+const tpl=id=>CAT.find(t=>t.id==id)||S.custom.find(t=>t.id==id);
+const price=k=>(S.market[k]||MARKET0[k]).price;
+const hasSkill=k=>!!k&&S.family.some(f=>f.skills.includes(k));
+function costOf(t){let c=t.cost??t.sqft*price(t.rate)*(t.finish||1);if(t.rate&&hasSkill('carpentry'))c*=.9;return Math.round(c)}
+function pmt(P,apr,yrs){const r=apr/1200,n=yrs*12;return r?P*r/(1-(1+r)**-n):P/n}
+const famHours=()=>S.family.reduce((a,f)=>{let h=+f.hrs||0;if(f.age<12)h=Math.min(h,5);S.mods.forEach(m=>{if(m.member==f.name)h*=m.mult});return a+h},0);
+const needHours=()=>S.items.reduce((a,i)=>a+(tpl(i.tid)?.hrs||0),0);
+const modMult=k=>S.mods.reduce((a,m)=>m.kind==k||m.kind=='*'?a*m.mult:a,1);
+const dateTxt=m=>MON[m%12]+' '+(S.startYear+Math.floor(m/12));
+
+function calc(m){
+  const cm=m%12,need=needHours(),lf=need?Math.min(1,famHours()/need):1,L=[];
+  L.push(['Outside income',S.outside]);
+  const prod={};let feed=0,upk=0,save=0,val=0;
+  for(const it of S.items){const t=tpl(it.tid);if(!t)continue;upk+=t.upkeep||0;save+=t.save||0;val+=costOf(t)*.85;
+    if(t.feed)feed+=t.feed*price('feed');if(t.hay)feed+=t.hay*price('hay');
+    if(t.make){if(t.make.mature&&m-it.built<t.make.mature)continue;const sf=SEASON[t.make.season](cm);if(!sf)continue;
+      let v=t.make.qty*sf*price(t.make.item)*lf*(hasSkill(t.skill)?1.15:1)*(hasSkill('cooking')&&t.make.item!='beef'?1.1:1)*modMult(t.kind)*modMult('food');
+      prod[t.name]=(prod[t.name]||0)+v}}
+  for(const k in prod)L.push(['Sales: '+k,prod[k]]);
+  if(save)L.push(['Solar savings',save]);
+  if(feed)L.push(['Feed and hay',-feed]);
+  if(upk)L.push(['Upkeep and utilities',-upk]);
+  S.loans.forEach(l=>L.push([l.name+' payment',-l.pay]));
+  if(cm==11){const tax=(S.acres*9000+val)*.011;L.push(['Property tax (annual)',-tax])}
+  return{L,net:L.reduce((a,x)=>a+x[1],0),lf,need};
+}
+
+/* ---------- drawing ---------- */
+function rng(seed){return()=>(seed=(seed*16807)%2147483647)/2147483647}
+function tree(x,y,r){return `<circle cx="${x+r*.3}" cy="${y+r*.35}" r="${r}" fill="rgba(0,0,0,.22)"/><circle cx="${x}" cy="${y}" r="${r}" fill="#2f6b2c"/><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${r*.55}" fill="#4f9440"/>`}
+function gable(w,h,c,shade){return `<rect x="3" y="3" width="${w}" height="${h}" fill="rgba(0,0,0,.25)" rx="1"/><rect width="${w}" height="${h/2}" fill="${c}"/><rect y="${h/2}" width="${w}" height="${h/2}" fill="${shade}"/><line x1="0" y1="${h/2}" x2="${w}" y2="${h/2}" stroke="rgba(255,255,255,.35)" stroke-width="${Math.max(.6,h/40)}"/><rect width="${w}" height="${h}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width=".8"/>`}
+function dk(c,f=.72){const n=parseInt(c.slice(1),16);return'#'+[16,8,0].map(s=>Math.round(((n>>s)&255)*f).toString(16).padStart(2,'0')).join('')}
+function sprite(t){
+  const w=t.w,h=t.h,k=t.kind,roof=t.roof;let s='';
+  if(k=='house'||k=='cabin'){const c=roof||(k=='cabin'?'#8b6a43':'#9a4a35');s=gable(w,h,c,dk(c))+`<rect x="${w*.7}" y="${h*.12}" width="${Math.max(2,w*.06)}" height="${Math.max(2,w*.06)}" fill="#6d4c41"/>`+(k=='house'?`<rect x="${w*.15}" y="${h}" width="${w*.7}" height="${h*.18}" fill="#c9b08a" stroke="rgba(0,0,0,.3)" stroke-width=".5"/>`:'')}
+  else if(k=='barn'){const c=roof||'#b23a2e';s=gable(w,h,c,dk(c))+`<rect x="${w/2-3}" y="${h/2-3}" width="6" height="6" fill="#eee" stroke="${dk(c,.5)}"/>`}
+  else if(k=='shop'){const c=roof||'#8d969c';s=gable(w,h,c,dk(c,.82));for(let x=2;x<w;x+=2.5)s+=`<line x1="${x}" y1="0" x2="${x}" y2="${h}" stroke="rgba(255,255,255,.18)" stroke-width=".5"/>`}
+  else if(k=='green'){s=`<rect x="2" y="2" width="${w}" height="${h}" fill="rgba(0,0,0,.15)"/><rect width="${w}" height="${h}" fill="#dff1f7" stroke="#fff" stroke-width="1"/>`;for(let y=3;y<h-2;y+=4)s+=`<rect x="3" y="${y}" width="${w-6}" height="2" fill="#7fbf5f" opacity=".7"/>`;for(let x=4;x<w;x+=4)s+=`<line x1="${x}" y1="0" x2="${x}" y2="${h}" stroke="#fff" stroke-width=".6"/>`}
+  else if(k=='garden'){s=`<rect width="${w}" height="${h}" fill="#8d6e4a" stroke="#6b4f2e" stroke-width="1"/>`;for(let y=2;y<h-2;y+=5){s+=`<rect x="2" y="${y}" width="${w-4}" height="3" fill="#5a3d24"/>`;for(let x=4;x<w-3;x+=3)s+=`<circle cx="${x}" cy="${y+1.5}" r="1.3" fill="#6cc04a"/>`}}
+  else if(k=='orchard'){s=`<rect width="${w}" height="${h}" style="fill:var(--g2)" opacity=".7"/>`;for(let y=8;y<h;y+=15)for(let x=8;x<w;x+=15)s+=tree(x,y,5)}
+  else if(k=='coop'){s=`<rect width="${w}" height="${h}" fill="#cdb98a" stroke="#7a6038" stroke-dasharray="2 1" stroke-width=".8"/>`+gable(w*.4,h*.6,'#7a5230','#5e3e22').replace(/<rect x="3" y="3"/,'<rect x="1" y="1"');const r=rng(7);for(let i=0;i<9;i++)s+=`<circle cx="${w*.5+r()*w*.45}" cy="${2+r()*(h-4)}" r=".9" fill="#fff"/>`}
+  else if(k=='bees'){for(let i=0;i<4;i++)s+=`<rect x="${1+i*3.8}" y="3" width="3" height="4" fill="#f2d16b" stroke="#a07c1c" stroke-width=".4"/>`;s+=`<rect width="${w}" height="${h}" fill="none" stroke="rgba(255,255,255,.4)" stroke-dasharray="1 1" stroke-width=".4"/>`}
+  else if(k=='cattle'){s=`<rect width="${w}" height="${h}" style="fill:var(--g2)" stroke="#7a5a35" stroke-width="2" stroke-dasharray="6 3"/><rect x="10" y="10" width="20" height="6" fill="#8fc7e0" stroke="#666" stroke-width=".6"/>`;[[80,70],[120,110]].forEach(([x,y],i)=>s+=`<ellipse cx="${x+1}" cy="${y+1}" rx="7" ry="3.6" fill="rgba(0,0,0,.25)"/><ellipse cx="${x}" cy="${y}" rx="7" ry="3.6" fill="${i?'#5a3a28':'#2d2d2d'}"/><circle cx="${x+7}" cy="${y}" r="2" fill="${i?'#5a3a28':'#2d2d2d'}"/><circle cx="${x-2}" cy="${y-1}" r="1.6" fill="#eee"/>`)}
+  else if(k=='pond'){s=`<ellipse cx="${w/2}" cy="${h/2}" rx="${w/2}" ry="${h/2}" fill="#4f8fb0"/><ellipse cx="${w/2}" cy="${h/2}" rx="${w/2-4}" ry="${h/2-4}" fill="#6fb3d6"/><ellipse cx="${w*.4}" cy="${h*.38}" rx="${w*.15}" ry="${h*.08}" fill="#a6d8ef" opacity=".7"/>`}
+  else if(k=='well'){s=`<circle cx="5.6" cy="5.6" r="5" fill="rgba(0,0,0,.25)"/><circle cx="5" cy="5" r="5" fill="#9e9e9e"/><circle cx="5" cy="5" r="3" fill="#264653"/><rect x="0" y="4" width="10" height="2" fill="#7a5230"/>`}
+  else if(k=='solar'){s=`<rect width="${w}" height="${h}" fill="#c8c8c8"/>`;for(let y=1;y<h;y+=6.5)s+=`<rect x="1" y="${y}" width="${w-2}" height="5" fill="#1f3c66" stroke="#9bb3d6" stroke-width=".3"/>`}
+  return s;
+}
+
+const svg=$('#map');
+function renderMap(){
+  const sd=side(),r=rng(11);let deco='';
+  for(let i=0;i<70;i++){const x=-sd*.6+r()*sd*2.2,y=-sd*.6+r()*sd*2.2;if(x>-12&&x<sd+12&&y>-12&&y<sd+12)continue;deco+=tree(x,y,6+r()*6)}
+  let h=`<defs><pattern id="tuft" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" class="g0" style="fill:var(--g0)"/><path d="M4 8l1-3 1 3M15 19l1-3 1 3M18 6l1-2 1 2" style="stroke:var(--g1)" stroke-width="1" fill="none"/></pattern></defs>
+  <rect x="${-sd*2}" y="${-sd*2}" width="${sd*5}" height="${sd*5}" style="fill:var(--out)"/>${deco}
+  <rect width="${sd}" height="${sd}" fill="url(#tuft)"/>`;
+  if(bg)h+=`<image href="${bg}" width="${sd}" height="${sd}" preserveAspectRatio="none" opacity=".9"/>`;
+  for(let g=50;g<sd;g+=50)h+=`<line x1="${g}" y1="0" x2="${g}" y2="${sd}" stroke="rgba(255,255,255,.12)"/><line x1="0" y1="${g}" x2="${sd}" y2="${g}" stroke="rgba(255,255,255,.12)"/>`;
+  h+=`<rect width="${sd}" height="${sd}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="10 6" vector-effect="non-scaling-stroke"/>`;
+  [[0,0],[sd,0],[0,sd],[sd,sd]].forEach(([x,y])=>h+=`<circle cx="${x}" cy="${y}" r="3" style="fill:var(--sun)" stroke="#fff"/>`);
+  h+=`<g transform="translate(10,${sd+18})"><rect width="100" height="5" fill="#fff"/><rect width="50" height="5" fill="#1f3326"/><text y="18" font-size="11" fill="#fff" font-weight="800" font-family="Nunito">100 ft · ${S.acres} acres</text></g>`;
+  for(const it of S.items){const t=tpl(it.tid);if(!t)continue;h+=itemSvg(it,t)}
+  svg.innerHTML=h;setVB();
+}
+function itemSvg(it,t){return `<g class="it${sel==it.uid?' sel':''}" data-uid="${it.uid}" transform="${tf(it,t)}">${sprite(t)}<rect class="hl" x="-2" y="-2" width="${t.w+4}" height="${t.h+4}" fill="transparent" stroke="none"/></g>`}
+const tf=(it,t)=>`translate(${it.x},${it.y}) rotate(${it.rot},${t.w/2},${t.h/2})`;
+function setVB(){svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}
+function fit(whole){const sd=side(),r=svg.getBoundingClientRect(),a=(r.width||1)/(r.height||1);let x0=0,y0=0,x1=sd,y1=sd;
+  if(!whole&&S.items.length){x0=y0=1e9;x1=y1=-1e9;S.items.forEach(i=>{const t=tpl(i.tid);if(!t)return;x0=Math.min(x0,i.x);y0=Math.min(y0,i.y);x1=Math.max(x1,i.x+t.w);y1=Math.max(y1,i.y+t.h)});const m=Math.max(0,180-(x1-x0))/2,n=Math.max(0,180-(y1-y0))/2;x0-=m;x1+=m;y0-=n;y1+=n}
+  const pad=Math.max(x1-x0,y1-y0)*.08;let w=x1-x0+pad*2,h=y1-y0+pad*2;if(w/h<a)w=h*a;else h=w/a;vb={x:(x0+x1)/2-w/2,y:(y0+y1)/2-h/2,w,h};setVB()}
+function zoom(f,cx,cy){const sd=side();const nw=Math.min(Math.max(vb.w*f,40),sd*3),k=nw/vb.w;cx??=vb.x+vb.w/2;cy??=vb.y+vb.h/2;vb={x:cx-(cx-vb.x)*k,y:cy-(cy-vb.y)*k,w:nw,h:vb.h*k};setVB()}
+function toSvg(x,y){return new DOMPoint(x,y).matrixTransform(svg.getScreenCTM().inverse())}
+
+/* ---------- pointer: drag, pan, pinch ---------- */
+const ptrs=new Map();let drag=null,pan=null,pinch=null,moved=0;
+svg.addEventListener('pointerdown',e=>{
+  svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;
+  if(ptrs.size==2){drag=pan=null;const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),vb:{...vb},mid:toSvg((a.x+b.x)/2,(a.y+b.y)/2)};return}
+  const g=e.target.closest('[data-uid]');
+  if(g){const it=S.items.find(i=>i.uid==g.dataset.uid);select(it.uid);const p=toSvg(e.clientX,e.clientY);drag={it,g:svg.querySelector(`[data-uid="${it.uid}"]`),dx:p.x-it.x,dy:p.y-it.y}}
+  else pan={x:e.clientX,y:e.clientY,vb:{...vb}};
+});
+svg.addEventListener('pointermove',e=>{
+  if(!ptrs.has(e.pointerId))return;const p0=ptrs.get(e.pointerId);moved+=Math.abs(e.clientX-p0.x)+Math.abs(e.clientY-p0.y);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size==2){const[a,b]=[...ptrs.values()],f=pinch.d/Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),sd=side(),nw=Math.min(Math.max(pinch.vb.w*f,40),sd*3),k=nw/pinch.vb.w,m=pinch.mid;vb={x:m.x-(m.x-pinch.vb.x)*k,y:m.y-(m.y-pinch.vb.y)*k,w:nw,h:pinch.vb.h*k};setVB();return}
+  if(drag){const p=toSvg(e.clientX,e.clientY),t=tpl(drag.it.tid),sd=side();drag.it.x=Math.round(Math.min(Math.max(p.x-drag.dx,0),sd-t.w));drag.it.y=Math.round(Math.min(Math.max(p.y-drag.dy,0),sd-t.h));drag.g.setAttribute('transform',tf(drag.it,t))}
+  else if(pan){const r=svg.getBoundingClientRect(),k=Math.max(pan.vb.w/r.width,pan.vb.h/r.height);vb={...vb,x:pan.vb.x-(e.clientX-pan.x)*k,y:pan.vb.y-(e.clientY-pan.y)*k};setVB()}
+});
+function up(e){ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(pan&&moved<6)select(null);if(drag&&moved>3)save();drag=pan=null}
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+svg.addEventListener('wheel',e=>{e.preventDefault();const p=toSvg(e.clientX,e.clientY);zoom(e.deltaY>0?1.15:1/1.15,p.x,p.y)},{passive:false});
+$('#zin').onclick=()=>zoom(1/1.4);$('#zout').onclick=()=>zoom(1.4);$('#zfit').onclick=()=>fit(true);
+
+function select(uid){sel=uid;svg.querySelectorAll('.it').forEach(g=>g.classList.toggle('sel',g.dataset.uid==uid));
+  const it=S.items.find(i=>i.uid==uid),bar=$('#selbar');bar.classList.toggle('on',!!it);if(!it)return;const t=tpl(it.tid);
+  $('#selTxt').innerHTML=`<b>${esc(t.name)}</b>${t.w}×${t.h} ft · ${fmt(costOf(t))}${t.hrs?' · '+t.hrs+' h/wk':''}`}
+$('#rotBtn').onclick=()=>{const it=S.items.find(i=>i.uid==sel);if(!it)return;it.rot=(it.rot+90)%360;save();renderMap()};
+$('#dupBtn').onclick=()=>{const it=S.items.find(i=>i.uid==sel);if(it)place(it.tid,it.x+12,it.y+12)};
+$('#delBtn').onclick=()=>{const i=S.items.findIndex(i=>i.uid==sel);if(i<0)return;const it=S.items[i],t=tpl(it.tid),c=costOf(t),back=S.mode=='plan'||it.built==S.month?c:Math.round(c*.4);
+  S.items.splice(i,1);S.cash+=back;toast(`${t.name} removed · ${fmt(back)} back${back<c?' (salvage)':''}`);sel=null;$('#selbar').classList.remove('on');save();renderAll()};
+
+function place(tid,x,y){const t=tpl(tid),c=costOf(t);
+  if(S.mode=='challenge'&&S.cash<c){toast(`Need ${fmt(c)}. Take a loan in Money.`);return}
+  const sd=side();x??=vb.x+vb.w/2-t.w/2;y??=vb.y+vb.h/2-t.h/2;
+  const it={uid:S.uid++,tid,x:Math.round(Math.min(Math.max(x,0),Math.max(0,sd-t.w))),y:Math.round(Math.min(Math.max(y,0),Math.max(0,sd-t.h))),rot:0,built:S.month};
+  S.items.push(it);S.cash-=c;sel=it.uid;toast(`${t.name} placed for ${fmt(c)}. Drag to move it.`);save();renderAll();select(it.uid)}
+
+/* ---------- tabs ---------- */
+const TABS={build:'Build',design:'Design',family:'Family',money:'Money',market:'Market',log:'Log'};
+function renderTabs(){$('#tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button role="tab" data-tab="${k}" aria-selected="${k==tab}">${v}</button>`).join('')}
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;renderTabs();renderPane()};
+
+function catCard(t){return `<button class="cat" data-place="${esc(t.id)}"><svg viewBox="${-6} ${-6} ${t.w+12} ${t.h+12}" preserveAspectRatio="xMidYMid meet">${sprite(t)}</svg><b>${esc(t.name)}</b><span>${fmt(costOf(t))} · ${esc(t.desc||'')}</span></button>`}
+function renderPane(){
+  const P=$('#pane');
+  if(tab=='build'){P.innerHTML=`<p class="muted" style="margin:0">Tap to place, then drag it on the map. Pinch or use +/− to zoom.</p><div class="cards">${[...S.custom,...CAT].map(catCard).join('')}</div>`}
+  else if(tab=='design'){P.innerHTML=`<div class="box"><h3>Design a building</h3>
+    <label>Name<input id="dName" value="Our dream home"></label>
+    <div class="grid2"><label>Type<select id="dKind"><option value="house">Home</option><option value="cabin">Cabin</option><option value="barn">Barn</option><option value="shop">Shop / garage</option></select></label>
+    <label>Stories<select id="dSt"><option>1</option><option selected>2</option><option>3</option></select></label></div>
+    <div class="grid2"><label>Width (ft)<input id="dW" type="number" value="44" min="8" max="200"></label><label>Depth (ft)<input id="dH" type="number" value="32" min="8" max="200"></label></div>
+    <label>Finish level<select id="dFin"><option value=".85">Basic</option><option value="1" selected>Standard</option><option value="1.35">Premium</option></select></label>
+    <div><div class="muted" style="margin-bottom:6px">Roof</div><div class="chips" id="dRoof">${Object.keys(ROOFS).map((r,i)=>`<button type="button" class="chip" data-roof="${r}" aria-pressed="${i==0}">${r}</button>`).join('')}</div></div>
+    <div class="row"><svg id="dPrev" viewBox="0 0 60 60" style="width:96px;height:72px;background:var(--g0);border-radius:10px"></svg><div style="flex:1"><b id="dCost" style="font-size:22px"></b><div class="muted" id="dInfo"></div></div></div>
+    <button class="pri" id="dAdd">Add to Build list and place</button></div>
+    <p class="muted" style="margin:0">Cost uses the construction price per sq ft from the Market tab. Floor plans and room layouts come in the full build.</p>`;designUpd()}
+  else if(tab=='family'){P.innerHTML=`<div class="box"><div class="row" style="justify-content:space-between"><h3>Family and crew</h3><button id="addMem">+ Add</button></div>
+    <div class="muted">Available ${Math.round(famHours())} h/wk · chores need ${needHours()} h/wk. Short-handed farms produce less. Kids under 12 count for up to 5 h/wk.</div></div>
+    ${S.family.map((f,i)=>`<div class="box" data-mem="${i}"><div class="grid2"><label>Name<input data-f="name" value="${esc(f.name)}"></label><div class="grid2"><label>Age<input data-f="age" type="number" value="${+f.age}"></label><label>Hrs/wk<input data-f="hrs" type="number" value="${+f.hrs}"></label></div></div>
+    <div class="chips">${SKILLS.map(s=>`<button class="chip" data-skill="${s}" aria-pressed="${f.skills.includes(s)}">${s}</button>`).join('')}</div><button data-rm="${i}" style="justify-self:start;min-height:36px">Remove</button></div>`).join('')}
+    <div class="box"><h3>What skills do</h3>${SKILLS.map(s=>`<div class="line"><b>${s}</b><span>${SKILL_FX[s]}</span></div>`).join('')}</div>`}
+  else if(tab=='money'){const c=calc(S.month),max=Math.max(1,...S.hist.map(Math.abs));
+    P.innerHTML=`<div class="box"><h3>Next month: ${dateTxt(S.month)}</h3>${c.L.map(([l,a])=>`<div class="line"><span>${esc(l)}</span><b class="${a<0?'neg':'pos'}">${fmt(a)}</b></div>`).join('')}<div class="line"><b>Net</b><b class="${c.net<0?'neg':'pos'}">${fmt(c.net)}</b></div>
+    ${c.lf<1?`<div class="muted neg">Labor short: farm output at ${Math.round(c.lf*100)}%.</div>`:''}</div>
+    <div class="box"><h3>Income</h3><div class="grid2"><label>Outside income ($/mo)<input id="mOut" type="number" step="100" value="${S.outside}"></label><label>Adjust cash ($)<input id="mCash" type="number" step="1000" value="${Math.round(S.cash)}" ${S.mode=='challenge'?'disabled':''}></label></div></div>
+    <div class="box"><h3>Take a loan</h3><div class="grid2"><label>Amount ($)<input id="lAmt" type="number" step="1000" value="25000"></label><label>Type<select id="lType"><option value="8.5|5">Farm equipment · 8.5% · 5 yr</option><option value="6.5|30">Mortgage · 6.5% · 30 yr</option><option value="7.25|15">Land loan · 7.25% · 15 yr</option><option value="12|3">Personal · 12% · 3 yr</option></select></label></div>
+    <div class="row"><span class="muted" id="lPrev" style="flex:1"></span><button class="pri" id="lTake">Borrow</button></div>
+    ${S.loans.map((l,i)=>`<div class="line"><span>${esc(l.name)} · ${l.apr}% · bal ${fmt(l.bal)}</span><span>${fmt(l.pay)}/mo <button data-pay="${i}" style="min-height:34px;padding:0 8px">Pay off</button></span></div>`).join('')}</div>
+    <div class="box"><h3>Cash over time</h3>${S.hist.length?`<div class="bars">${S.hist.slice(-36).map(v=>`<i class="${v<0?'n':''}" style="height:${Math.abs(v)/max*100}%"></i>`).join('')}</div>`:'<div class="muted">Advance a month to start the chart.</div>'}</div>`;loanPrev()}
+  else if(tab=='market'){P.innerHTML=`<div class="box"><h3>Market prices</h3><div class="muted">These drive what you earn and what you pay to build. Starting values are rough US estimates; edit them or ask AI for current prices.</div>
+    <div class="row"><input id="region" placeholder="Region, e.g. central Texas" style="flex:1"><button class="pri" id="aiBtn">Get live prices</button></div><div class="muted" id="aiMsg"></div>
+    ${Object.entries(S.market).map(([k,m])=>`<div class="line" style="align-items:center"><span>${esc(m.label)}<br><span class="muted">per ${esc(m.unit)}</span></span><input data-mk="${k}" type="number" step="0.01" value="${m.price}" style="width:110px"></div>`).join('')}
+    ${S.src.length?`<div class="src"><div class="muted">Sources</div>${S.src.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title||s.url)}</a>`).join('')}</div>`:''}</div>`}
+  else{P.innerHTML=`<div class="log">${S.log.slice().reverse().map(l=>`<div><b>${dateTxt(l.m)}</b> · ${esc(l.txt)}</div>`).join('')}</div>`}
+}
+function designSpec(){const st=+$('#dSt').value,w=Math.min(Math.max(+$('#dW').value||20,8),200),h=Math.min(Math.max(+$('#dH').value||20,8),200),kind=$('#dKind').value,home=kind=='house'||kind=='cabin';
+  const roof=ROOFS[$('#dRoof [aria-pressed=true]').dataset.roof];
+  return{name:$('#dName').value.trim()||'Custom building',kind,w,h,sqft:w*h*st,rate:home?'build':'outbuild',finish:+$('#dFin').value,roof,upkeep:Math.round(w*h*st*(home?.12:.03)),desc:`${(w*h*st).toLocaleString()} sq ft, ${st} story`}}
+function designUpd(){const t=designSpec();$('#dPrev').setAttribute('viewBox',`-4 -4 ${t.w+8} ${t.h+8}`);$('#dPrev').innerHTML=sprite(t);$('#dCost').textContent=fmt(costOf(t));$('#dInfo').textContent=t.desc+' · upkeep '+fmt(t.upkeep)+'/mo'}
+function loanPrev(){const a=+$('#lAmt').value||0,[apr,y]=$('#lType').value.split('|').map(Number),r=apr-(hasSkill('finance')?.5:0);$('#lPrev').textContent=`${fmt(pmt(a,r,y))}/mo at ${r}%`}
+
+$('#pane').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.place){place(b.dataset.place);return}
+  if(b.dataset.roof){$('#dRoof').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c==b));designUpd()}
+  if(b.id=='dAdd'){const t=designSpec();t.id='c'+S.uid++;S.custom.unshift(t);place(t.id)}
+  if(b.dataset.skill){const i=+b.closest('[data-mem]').dataset.mem,f=S.family[i],s=b.dataset.skill;f.skills=f.skills.includes(s)?f.skills.filter(x=>x!=s):[...f.skills,s];b.setAttribute('aria-pressed',f.skills.includes(s));save();renderHud()}
+  if(b.dataset.rm){S.family.splice(+b.dataset.rm,1);save();renderAll()}
+  if(b.id=='addMem'){S.family.push({name:'New member',age:30,hrs:10,skills:[]});save();renderAll()}
+  if(b.id=='lTake'){const a=Math.round(+$('#lAmt').value||0);if(a<=0)return;const[apr,y]=$('#lType').value.split('|').map(Number),r=apr-(hasSkill('finance')?.5:0),n=$('#lType').selectedOptions[0].text.split(' ·')[0];
+    S.loans.push({name:n,amt:a,apr:r,yrs:y,pay:pmt(a,r,y),bal:a});S.cash+=a;S.log.push({m:S.month,txt:`Borrowed ${fmt(a)} (${n}, ${r}%).`});toast(`${fmt(a)} added to cash`);save();renderAll()}
+  if(b.dataset.pay){const l=S.loans[+b.dataset.pay];if(S.cash<l.bal){toast(`Need ${fmt(l.bal)} to pay off`);return}S.cash-=l.bal;S.loans.splice(+b.dataset.pay,1);S.log.push({m:S.month,txt:`Paid off ${l.name}.`});save();renderAll()}
+  if(b.id=='aiBtn')aiPrices();
+});
+$('#pane').addEventListener('input',e=>{const t=e.target;
+  if(t.closest('.box')&&['dName','dKind','dSt','dW','dH','dFin'].includes(t.id)){designUpd();return}
+  if(t.dataset.f){const f=S.family[+t.closest('[data-mem]').dataset.mem];f[t.dataset.f]=t.dataset.f=='name'?t.value:+t.value;save();renderHud()}
+  if(t.id=='mOut'){S.outside=+t.value||0;save();renderHud()}
+  if(t.id=='mCash'){S.cash=+t.value||0;save();renderHud()}
+  if(t.id=='lAmt'||t.id=='lType')loanPrev();
+  if(t.dataset.mk){const v=+t.value;if(v>0){S.market[t.dataset.mk].price=v;save();renderHud()}}
+});
+$('#pane').addEventListener('change',e=>{if(e.target.id=='mOut'||e.target.dataset.mk||e.target.dataset.f)renderPane()});
+
+/* ---------- AI market prices ---------- */
+async function aiPrices(){const msg=$('#aiMsg'),btn=$('#aiBtn');
+  const sample=await window.claude?.use?.('sample');if(!sample){msg.textContent='AI pricing isn\'t available in this view. You can still edit prices by hand.';return}
+  btn.disabled=true;msg.textContent='Searching current prices…';
+  try{const lim=await sample.limits().catch(()=>({})),region=$('#region').value.trim().slice(0,60)||'the United States';
+    const keys=Object.entries(MARKET0).map(([k,m])=>`"${k}": typical price in USD per ${m.unit} for ${m.label.toLowerCase()}`).join('; ');
+    const v=await sample.json(`You set market prices for a realistic homestead simulation game. Find current typical prices in ${region} for small farms selling direct to consumers or buying supplies. Return only JSON with these numeric fields: ${keys}. Also include "asOf" (month and year of your data) and "sources": [{"url":"https://...","title":"..."}] for up to 4 pages you relied on.`,{webSearch:!!lim.webSearch,modelTier:'default'});
+    let n=0;for(const k in MARKET0){const p=+v?.[k];if(p>0&&p<MARKET0[k].price*10&&p>MARKET0[k].price/10){S.market[k].price=Math.round(p*100)/100;n++}}
+    S.src=(Array.isArray(v?.sources)?v.sources:[]).filter(s=>typeof s?.url=='string'&&/^https:\/\//.test(s.url)).slice(0,4).map(s=>({url:s.url,title:String(s.title||'').slice(0,120)}));
+    S.log.push({m:S.month,txt:`Market prices updated by AI for ${region} (${n} items${v?.asOf?', as of '+String(v.asOf).slice(0,30):''}).`});save();renderAll();$('#aiMsg').textContent=`Updated ${n} prices${lim.webSearch?' from a web search':' from Claude\'s general knowledge'}.`}
+  catch(err){msg.textContent=err?.code=='rate_limited'?'Too many requests. Try again in a minute.':'Couldn\'t get prices right now. Edit them by hand or try again.'}
+  finally{const b=$('#aiBtn');if(b)b.disabled=false}}
+
+/* ---------- time and events ---------- */
+function has(...k){return S.items.some(i=>k.includes(tpl(i.tid)?.kind))}
+const mech=x=>hasSkill('mechanic')?x/2:x;
+function events(sev){const pick=a=>a[Math.floor(Math.random()*a.length)];return[
+  {bad:1,ok:has('green'),t:'Hailstorm',x:'Hail cracked a dozen greenhouse panels overnight.',c:[[`Repair now (${fmt(1800*sev)})`,()=>S.cash-=1800*sev],['Patch with plastic','Greenhouse output −70% for 3 months',()=>S.mods.push({kind:'green',mult:.3,months:3,label:'Hail damage'})]]},
+  {bad:1,ok:has('coop'),t:'Fox in the henhouse',x:'A fox dug under the run and took several hens.',c:[[`Predator-proof the run (${fmt(600*sev)})`,()=>S.cash-=600*sev],['Rebuild the flock slowly','Eggs −60% for 2 months',()=>S.mods.push({kind:'coop',mult:.4,months:2,label:'Fox losses'})]]},
+  {bad:1,ok:has('well'),t:'Well pump failed',x:'No water at the house or the barn.',c:[[`Replace the pump (${fmt(mech(2400*sev))})`,hasSkill('mechanic')?'Your mechanic saves half':'',()=>S.cash-=mech(2400*sev)],[`Haul water for now (${fmt(500*sev)})`,'Crops −40% this month',()=>{S.cash-=500*sev;S.mods.push({kind:'food',mult:.6,months:1,label:'Hauling water'})}]]},
+  {bad:1,ok:has('garden','green','orchard'),t:'Dry spell',x:'Three weeks with no rain and the beds are wilting.',c:[[`Install drip irrigation (${fmt(1200*sev)})`,()=>S.cash-=1200*sev],['Ride it out','Garden and orchard −50% for 2 months',()=>{S.mods.push({kind:'garden',mult:.5,months:2,label:'Drought'});S.mods.push({kind:'orchard',mult:.5,months:2,label:'Drought'})}]]},
+  {bad:1,ok:has('house','barn','shop','cabin'),t:'Windstorm',x:'A big oak came down across a roof.',c:[[`Repair it yourselves (${fmt((hasSkill('carpentry')?1500:3500)*sev)})`,hasSkill('carpentry')?'Carpentry skills cut the cost':'',()=>S.cash-=(hasSkill('carpentry')?1500:3500)*sev],['Insurance claim ($1,000 deductible)','Outside income −$150/mo for the higher premium',()=>{S.cash-=1000;S.outside-=150}]]},
+  {bad:1,ok:true,t:'Truck broke down',x:'The farm truck needs a new transmission.',c:[[`Fix it (${fmt(mech(2000*sev))})`,()=>S.cash-=mech(2000*sev)]]},
+  {bad:1,ok:S.family.length>0,t:'Injury',fx:()=>pick(S.family).name,x:n=>`${n} sprained an ankle mending fence.`,c:n=>[['Rest up',`${n} works half hours for 2 months`,()=>S.mods.push({member:n,mult:.5,months:2,label:n+' injured'})],[`Hire help (${fmt(800)})`,()=>S.cash-=800]]},
+  {ok:has('garden','green'),t:'Farmers market invite',x:'The Saturday market has an open booth this season.',c:[['Take the booth ($150)','Vegetable sales +40% for 2 months',()=>{S.cash-=150;S.mods.push({kind:'garden',mult:1.4,months:2,label:'Market booth'});S.mods.push({kind:'green',mult:1.4,months:2,label:'Market booth'})}],['Pass',()=>{}]]},
+  {ok:has('coop'),t:'Bakery wants eggs',x:'A bakery in town wants a standing egg order.',c:[['Sign the deal','Eggs +30% for 3 months',()=>S.mods.push({kind:'coop',mult:1.3,months:3,label:'Bakery order'})],['Pass',()=>{}]]},
+  {ok:true,t:'Neighbor is selling',x:`The 2 acres next door are for sale at ${fmt(22000*sev)}.`,c:[[`Buy it (${fmt(22000*sev)})`,'Your plot grows by 2 acres',()=>{if(S.cash<22000*sev){toast('Not enough cash. Take a land loan first.');return false}S.cash-=22000*sev;S.acres+=2}],['Pass',()=>{}]]},
+  {ok:has('pond','orchard','solar'),t:'Conservation grant',x:'A soil and water grant pays back part of your improvements.',c:[['Apply','+$3,000',()=>S.cash+=3000]]},
+  {ok:has('garden','green','orchard'),t:'Bumper crop',x:'Perfect weather. Everything is coming in at once.',c:[['Can and sell the extra','Food sales +50% this month',()=>S.mods.push({kind:'food',mult:1.5,months:1,label:'Bumper crop'})]]}
+].filter(e=>e.ok)}
+function nextMonth(){
+  const c=calc(S.month);S.cash+=c.net;
+  S.loans.forEach(l=>{const i=l.bal*l.apr/1200;l.bal=Math.max(0,l.bal-(l.pay-i))});S.loans=S.loans.filter(l=>l.bal>1||!S.log.push({m:S.month,txt:`${l.name} paid in full!`}));
+  S.mods.forEach(m=>m.months--);S.mods=S.mods.filter(m=>m.months>0);
+  S.log.push({m:S.month,txt:`Month closed: net ${fmt(c.net)}${c.lf<1?`, labor short (${Math.round(c.lf*100)}% output)`:''}.`});
+  S.month++;S.hist.push(Math.round(S.cash));
+  if(S.mode=='challenge'){const d=DIFF[S.diff],all=events(d.sev);
+    if(Math.random()<d.p&&all.length){const good=all.filter(e=>!e.bad),bad=all.filter(e=>e.bad),pool=(Math.random()<d.good&&good.length)||!bad.length?good:bad;showEvent(pool[Math.floor(Math.random()*pool.length)])}
+    if(S.cash<0)toast('You\'re overdrawn. Borrow or sell something.')}
+  save();renderAll();
+}
+function showEvent(e){const n=e.fx?e.fx():null,ch=typeof e.c=='function'?e.c(n):e.c;
+  $('#evTitle').textContent=e.t;$('#evText').textContent=typeof e.x=='function'?e.x(n):e.x;
+  $('#evArt').style.background=e.bad?'linear-gradient(#5d6d7e,#9aa9b5 60%,#4f7a3a 60%)':'linear-gradient(var(--sky),#bfe4f5 60%,var(--grass) 60%)';
+  const box=$('#evChoices');box.innerHTML='';
+  ch.forEach(c=>{const fn=c[c.length-1],note=c.length==3?c[1]:'',b=document.createElement('button');b.className='choice'+(box.children.length?'':' pri');
+    b.innerHTML=`<span>${esc(c[0])}</span>${note?`<small>${esc(note)}</small>`:''}`;
+    b.onclick=()=>{if(fn()===false)return;S.log.push({m:S.month,txt:`${e.t}: ${c[0]}`});$('#evOv').classList.remove('on');save();renderAll()};box.append(b)});
+  $('#evOv').classList.add('on');box.firstChild?.focus()}
+$('#next').onclick=nextMonth;
+
+/* ---------- setup ---------- */
+$('#setupBtn').onclick=()=>{$('#sName').value=S.name;$('#sAcres').value=S.acres;$('#sOut').value=S.outside;$('#sMode').value=S.mode;$('#sDiff').value=S.diff;$('#setOv').classList.add('on')};
+$('#sCancel').onclick=()=>$('#setOv').classList.remove('on');
+$('#setForm').addEventListener('submit',async e=>{e.preventDefault();const f=$('#sPhoto').files[0];
+  if(f){bg=await shrink(f);try{localStorage.setItem('hs-bg',bg)}catch(err){}}else{bg=null;try{localStorage.removeItem('hs-bg')}catch(err){}}
+  const fam=S.family,custom=S.custom;
+  S={name:$('#sName').value.trim()||'Homestead',acres:Math.max(.5,+$('#sAcres').value||5),cash:+$('#sCash').value||0,outside:+$('#sOut').value||0,mode:$('#sMode').value,diff:$('#sDiff').value,month:0,startYear:new Date().getFullYear()+1,items:[],custom,mods:[],loans:[],log:[{m:0,txt:'New homestead started.'}],hist:[],market:S.market,src:S.src,uid:1000,family:fam};
+  sel=null;$('#selbar').classList.remove('on');$('#setOv').classList.remove('on');save();renderAll();fit(true);tab='build';renderTabs();renderPane()});
+function shrink(file){return new Promise(res=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.8))};img.onerror=()=>res(null);img.src=u})}
+
+/* ---------- render, save, boot ---------- */
+let tt;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2600)}
+function renderHud(){const c=calc(S.month),fh=famHours();
+  $('#farmName').textContent=S.name;$('#date').textContent=dateTxt(S.month);
+  const ce=$('#cash');ce.textContent=fmt(S.cash);ce.style.color=S.cash<0?'#ff9a8a':'#fff';
+  $('#net').textContent=(c.net>=0?'+':'')+fmt(c.net);$('#net').style.color=c.net<0?'#ff9a8a':'#b9f29a';
+  $('#laborTxt').textContent=`${c.need}/${Math.round(fh)} h`;$('#laborBar').style.width=Math.min(100,c.need/Math.max(1,fh)*100)+'%';$('#laborBar').style.background=c.need>fh?'#ff7a66':'var(--sun)';
+  $('#modeTag').textContent=S.mode=='plan'?'Planning mode':'Challenge · '+S.diff[0].toUpperCase()+S.diff.slice(1)}
+function renderAll(){renderHud();renderMap();if(sel)select(sel);if(!(tab=='design'&&document.activeElement?.closest?.('#pane')))renderPane()}
+function save(){try{localStorage.setItem('hs-state',JSON.stringify(S))}catch(e){}}
+
+function start(d){
+  S=d?.S;if(!S){try{S=JSON.parse(localStorage.getItem('hs-state'))}catch(e){}}if(!S||!S.items)S=sample();
+  window.claude?.hot?.snapshot?.(()=>({S,vb,tab}));tab=d?.tab||'build';
+  renderTabs();renderAll();if(d?.vb){vb=d.vb;setVB()}else fit();
+}
+vb={x:0,y:0,w:500,h:500};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+new ResizeObserver(()=>{if(!pinch&&!pan&&!drag&&!S.month&&!sel)fit()}).observe(svg);
+}
+</script>
+</body>
+</html>
