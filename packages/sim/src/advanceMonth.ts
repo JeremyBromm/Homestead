@@ -1,17 +1,8 @@
-import type { Cents, GameState, LogEntry } from '@homestead/shared';
+import type { GameState, LogEntry } from '@homestead/shared';
 import { calcMonth, paymentDue } from './calc';
 import { monthlyInterest } from './money';
+import { dollars, type ActionResult, type SimEvent } from './result';
 import type { Rng } from './rng';
-
-export type SimEvent =
-  | { type: 'monthClosed'; month: number; net: Cents; laborFactor: number }
-  | { type: 'loanPaidOff'; loanId: string; name: string }
-  | { type: 'overdrawn'; walletId: string; balance: Cents };
-
-export type ActionResult =
-  { ok: true; state: GameState; events: SimEvent[] } | { ok: false; reason: string };
-
-const dollars = (c: Cents) => `${c < 0 ? '−' : ''}$${Math.round(Math.abs(c) / 100)}`;
 
 /**
  * Closes the current month. Does not modify `state`.

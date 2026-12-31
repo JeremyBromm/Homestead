@@ -97,7 +97,7 @@ export function walletForPerson(state: GameState, personId: Id): Id {
   return (own ?? household)?.id ?? commonWalletId(state);
 }
 
-function incomeLines(state: GameState): LedgerLine[] {
+export function incomeLines(state: GameState): LedgerLine[] {
   const lines: LedgerLine[] = [];
   const common = commonWalletId(state);
   for (const s of state.incomeStreams) {
@@ -137,7 +137,7 @@ function grossIncome(state: GameState, walletId: Id, income: LedgerLine[]): Cent
   }, 0);
 }
 
-function splitShares(
+export function splitShares(
   state: GameState,
   split: Split,
   income: LedgerLine[],

@@ -66,6 +66,8 @@ export interface PlacedItem {
   ownerWalletId: Id;
   /** Who pays upkeep and feed. Defaults to the owner. */
   upkeepPayer?: Payer;
+  /** What each wallet paid to build it, so an undo returns exactly that. */
+  paidBy?: { walletId: Id; amount: Cents }[];
 }
 
 export interface Person {

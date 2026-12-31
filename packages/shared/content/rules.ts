@@ -31,4 +31,22 @@ export const RULES = {
     improvementFactor: 0.85,
     rateBps: 110,
   },
+  removal: {
+    /** Share of today's cost returned for tearing down in challenge mode after the build month. */
+    salvageRate: 0.4,
+  },
+  design: {
+    minFeet: 8,
+    maxFeet: 200,
+    finishBps: { basic: 8_500, standard: 10_000, premium: 13_500 },
+    /** Monthly upkeep in cents per square foot. */
+    upkeepPerSqft: { home: 12, outbuilding: 3 },
+    roofColors: {
+      clay: '#9a4a35',
+      slate: '#4f5a63',
+      forest: '#3f5e3a',
+      barn: '#b23a2e',
+      sand: '#b59a6a',
+    },
+  },
 } as const;
