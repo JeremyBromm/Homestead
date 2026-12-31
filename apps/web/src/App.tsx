@@ -5,13 +5,23 @@ import { EventDialog } from './EventDialog';
 import { Hud } from './Hud';
 import type { Point } from './map/camera';
 import { MapView } from './map/MapView';
-import { Overview } from './Overview';
 import { BuildPane } from './panes/BuildPane';
 import { DesignPane, NEW_DESIGN } from './panes/DesignPane';
+import { FamilyPane } from './panes/FamilyPane';
+import { LogPane } from './panes/LogPane';
+import { MarketPane } from './panes/MarketPane';
+import { MoneyPane } from './panes/MoneyPane';
 import { SelectionBar } from './SelectionBar';
 import { gameStore } from './store';
 
-const TABS = { build: 'Build', design: 'Design', summary: 'Summary' };
+const TABS = {
+  build: 'Build',
+  design: 'Design',
+  family: 'Family',
+  money: 'Money',
+  market: 'Market',
+  log: 'Log',
+};
 
 export function App({ store = gameStore }: { store?: typeof gameStore }) {
   const { game, photo, notice, load, dispatch, setPhoto, dismissNotice } = useStore(store);
@@ -93,7 +103,8 @@ export function App({ store = gameStore }: { store?: typeof gameStore }) {
             </button>
           ))}
         </nav>
-        <div className="pane" role="tabpanel">
+        {/* Keyed, so each tab starts at its top. */}
+        <div key={tab} className="pane" role="tabpanel">
           {tab === 'build' && (
             <BuildPane
               game={game}
@@ -115,7 +126,10 @@ export function App({ store = gameStore }: { store?: typeof gameStore }) {
               }}
             />
           )}
-          {tab === 'summary' && <Overview game={game} />}
+          {tab === 'family' && <FamilyPane game={game} dispatch={dispatch} />}
+          {tab === 'money' && <MoneyPane game={game} dispatch={dispatch} />}
+          {tab === 'market' && <MarketPane game={game} dispatch={dispatch} />}
+          {tab === 'log' && <LogPane game={game} />}
         </div>
       </main>
       <div className="toast" role="status">

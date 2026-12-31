@@ -11,7 +11,7 @@ import {
 } from '@homestead/sim';
 import { del, get, set } from 'idb-keyval';
 import { createStore } from 'zustand/vanilla';
-import { money, monthName, signedMoney } from './format';
+import { money, monthName, signedMoney, walletName } from './format';
 
 export const SAVE_KEY = 'homestead-save';
 export const BACKUP_KEY = 'homestead-save-unreadable';
@@ -48,6 +48,11 @@ function describe(events: SimEvent[], before: GameState, after: GameState): stri
     if (e.type === 'itemRemoved') {
       const item = before.items.find((i) => i.id === e.itemId)!;
       return [`${findTemplate(before, item.templateId).name} removed, ${money(e.refund)} back.`];
+    }
+    if (e.type === 'loanTaken') return [`${money(e.amount)} borrowed.`];
+    if (e.type === 'walletClosed' && e.balance) {
+      const into = after.wallets.find((w) => w.id === e.intoWalletId)!;
+      return [`${money(e.balance)} moved to ${walletName(after, into)}.`];
     }
     if (e.type === 'loanPaidOff') return [`${e.name} paid in full!`];
     if (e.type === 'overdrawn') return [`Overdrawn by ${money(-e.balance)}.`];
