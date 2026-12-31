@@ -8,5 +8,7 @@ export * from './family';
 export * from './finance';
 export * from './loans';
 export * from './money';
+export * from './newGame';
 export * from './result';
 export * from './rng';
+export * from './save';
