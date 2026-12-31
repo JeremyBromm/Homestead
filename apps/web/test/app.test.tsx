@@ -1,8 +1,11 @@
 import { createSampleGame, saveGame } from '@homestead/sim';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { BACKUP_KEY, SAVE_KEY, createGameStore, type SaveStorage } from '../src/store';
+
+// jsdom has no WebGL, so the Pixi scene is left out.
+vi.mock('../src/map/MapScene', () => ({ MapScene: () => null }));
 
 afterEach(cleanup);
 
@@ -11,6 +14,7 @@ function memory(initial: Record<string, string> = {}) {
   const storage: SaveStorage = {
     get: async (key) => data.get(key),
     set: async (key, value) => void data.set(key, value),
+    del: async (key) => void data.delete(key),
   };
   return { data, storage };
 }
@@ -73,9 +77,41 @@ describe('device saves', () => {
         throw new Error('blocked');
       },
       set: async () => void writes++,
+      del: async () => void writes++,
     });
     store.getState().dispatch({ type: 'advanceMonth' });
     expect(store.getState().game!.month).toBe(1);
     expect(writes).toBe(0);
+  });
+});
+
+describe('the plot photo', () => {
+  it('is saved, reopened, replaced and removed', async () => {
+    const { data, storage } = memory();
+    const store = await start(storage);
+    await store.getState().setPhoto('data:one');
+    const first = store.getState().game!.plot.photo!.assetKey;
+    expect(data.get(first)).toBe('data:one');
+    expect((await start(storage)).getState().photo).toBe('data:one');
+
+    await store.getState().setPhoto('data:two');
+    expect(data.has(first)).toBe(false);
+    await store.getState().setPhoto(null);
+    expect(store.getState().game!.plot.photo).toBeUndefined();
+    expect([...data.keys()]).toEqual([SAVE_KEY]);
+  });
+
+  it('is not applied if the device cannot store it', async () => {
+    const { storage } = memory();
+    const store = await start({
+      ...storage,
+      set: async (key, value) => {
+        if (key !== SAVE_KEY) throw new Error('full');
+        await storage.set(key, value);
+      },
+    });
+    await store.getState().setPhoto('data:big');
+    expect(store.getState().game!.plot.photo).toBeUndefined();
+    expect(store.getState().notice).toMatch(/Couldn’t save that photo/);
   });
 });

@@ -14,7 +14,9 @@
     "@fontsource/baloo-2": "^6.0.1",
     "@fontsource/nunito": "^6.0.1",
     "@homestead/sim": "workspace:*",
+    "@pixi/react": "^9.0.1",
     "idb-keyval": "^6.3.0",
+    "pixi.js": "^8.24.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.1"

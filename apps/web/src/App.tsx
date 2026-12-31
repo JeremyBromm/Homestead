@@ -2,11 +2,12 @@ import { useEffect } from 'react';
 import { useStore } from 'zustand';
 import { EventDialog } from './EventDialog';
 import { Hud } from './Hud';
+import { MapView } from './map/MapView';
 import { Overview } from './Overview';
 import { gameStore } from './store';
 
 export function App({ store = gameStore }: { store?: typeof gameStore }) {
-  const { game, notice, load, dispatch, dismissNotice } = useStore(store);
+  const { game, photo, notice, load, dispatch, setPhoto, dismissNotice } = useStore(store);
 
   useEffect(() => {
     void load();
@@ -23,6 +24,7 @@ export function App({ store = gameStore }: { store?: typeof gameStore }) {
   return (
     <>
       <Hud game={game} onNextMonth={() => dispatch({ type: 'advanceMonth' })} />
+      <MapView game={game} photo={photo} onPhoto={(dataUrl) => void setPhoto(dataUrl)} />
       <main>
         <Overview game={game} />
       </main>

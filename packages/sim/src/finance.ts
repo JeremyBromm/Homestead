@@ -41,6 +41,11 @@ export interface SetMarketPriceAction {
   key: MarketKey;
   price: Cents;
 }
+export interface SetPhotoAction {
+  type: 'setPhoto';
+  /** `null` removes it. The image itself is stored by the app under `assetKey`. */
+  photo: NonNullable<GameState['plot']['photo']> | null;
+}
 export interface SetCashAction {
   type: 'setCash';
   walletId: Id;
@@ -153,4 +158,12 @@ export function setCash(state: GameState, { walletId, balance }: SetCashAction):
     ...state,
     wallets: state.wallets.map((w) => (w.id === walletId ? { ...w, balance } : w)),
   });
+}
+
+export function setPhoto(state: GameState, { photo }: SetPhotoAction): ActionResult {
+  if (photo && !(photo.assetKey && photo.opacity >= 0 && photo.opacity <= 1)) {
+    return refuse('That photo can’t be used.');
+  }
+  const { acres } = state.plot;
+  return done({ ...state, plot: photo ? { acres, photo: { ...photo } } : { acres } });
 }

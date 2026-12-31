@@ -29,6 +29,7 @@ import {
   setIncome,
   setMarketPrice,
   setPayer,
+  setPhoto,
   type RemoveExpenseAction,
   type RemoveIncomeAction,
   type SetCashAction,
@@ -36,6 +37,7 @@ import {
   type SetIncomeAction,
   type SetMarketPriceAction,
   type SetPayerAction,
+  type SetPhotoAction,
 } from './finance';
 import { payOffLoan, takeLoan, type PayOffLoanAction, type TakeLoanAction } from './loans';
 import type { ActionResult } from './result';
@@ -57,6 +59,7 @@ export type Action =
   | SetPayerAction
   | SetMarketPriceAction
   | SetCashAction
+  | SetPhotoAction
   | TakeLoanAction
   | PayOffLoanAction
   | ResolveEventAction
@@ -95,6 +98,8 @@ export function applyAction(state: GameState, action: Action, rng: Rng): ActionR
       return setMarketPrice(state, action);
     case 'setCash':
       return setCash(state, action);
+    case 'setPhoto':
+      return setPhoto(state, action);
     case 'takeLoan':
       return takeLoan(state, action);
     case 'payOffLoan':

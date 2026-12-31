@@ -8,7 +8,7 @@ import {
   type GameState,
   type SimEvent,
 } from '@homestead/sim';
-import { get, set } from 'idb-keyval';
+import { del, get, set } from 'idb-keyval';
 import { createStore } from 'zustand/vanilla';
 import { money, monthName, signedMoney } from './format';
 
@@ -19,14 +19,18 @@ export const BACKUP_KEY = 'homestead-save-unreadable';
 export interface SaveStorage {
   get(key: string): Promise<string | undefined>;
   set(key: string, value: string): Promise<void>;
+  del(key: string): Promise<void>;
 }
 
 export interface GameStore {
   game: GameState | null;
+  /** The plot photo as a data URL, if there is one. */
+  photo: string | null;
   /** A short message for the player. */
   notice: string | null;
   load(): Promise<void>;
   dispatch(action: Action): void;
+  setPhoto(dataUrl: string | null): Promise<void>;
   dismissNotice(): void;
 }
 
@@ -69,7 +73,10 @@ export function createGameStore(storage: SaveStorage, newSeed: () => number) {
       }
       const loaded = text === undefined ? null : loadGame(text);
       if (loaded?.ok) {
-        setState({ game: loaded.state });
+        const key = loaded.state.plot.photo?.assetKey;
+        // A photo that has gone missing only leaves the grass showing.
+        const photo = key ? await storage.get(key).catch(() => undefined) : undefined;
+        setState({ game: loaded.state, photo: photo ?? null });
         return;
       }
       if (loaded) {
@@ -85,6 +92,7 @@ export function createGameStore(storage: SaveStorage, newSeed: () => number) {
 
     return {
       game: null,
+      photo: null,
       notice: null,
       load: () => (loading ??= read()),
       dispatch(action) {
@@ -98,12 +106,35 @@ export function createGameStore(storage: SaveStorage, newSeed: () => number) {
         setState({ game: result.state, notice: describe(result.events) });
         persist(result.state);
       },
+      async setPhoto(dataUrl) {
+        const old = getState().game?.plot.photo?.assetKey;
+        const assetKey = `homestead-photo-${newSeed()}-${Date.now()}`;
+        if (dataUrl && canSave) {
+          try {
+            // Stored before the game points at it.
+            await storage.set(assetKey, dataUrl);
+          } catch {
+            setState({ notice: 'Couldn’t save that photo. The device may be full.' });
+            return;
+          }
+        }
+        setState({ photo: dataUrl });
+        getState().dispatch({
+          type: 'setPhoto',
+          photo: dataUrl ? { assetKey, opacity: 0.9 } : null,
+        });
+        if (old && canSave) await storage.del(old).catch(() => {});
+      },
       dismissNotice: () => setState({ notice: null }),
     };
   });
 }
 
 export const gameStore = createGameStore(
-  { get: (key) => get<string>(key), set: (key, value) => set(key, value) },
+  {
+    get: (key) => get<string>(key),
+    set: (key, value) => set(key, value),
+    del: (key) => del(key),
+  },
   () => Date.now() >>> 0,
 );

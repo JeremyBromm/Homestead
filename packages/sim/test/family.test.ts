@@ -292,3 +292,13 @@ describe('owners, prices and cash', () => {
     expect(act({ ...s, mode: 'challenge' }, cash).ok).toBe(false);
   });
 });
+
+describe('the plot photo', () => {
+  it('is set and removed', () => {
+    const photo = { assetKey: 'p1', opacity: 0.9 };
+    const s = ok(emptyGame(), { type: 'setPhoto', photo });
+    expect(s.plot).toEqual({ acres: 5, photo });
+    expect(ok(s, { type: 'setPhoto', photo: null }).plot).toEqual({ acres: 5 });
+    expect(act(s, { type: 'setPhoto', photo: { assetKey: '', opacity: 1 } }).ok).toBe(false);
+  });
+});
