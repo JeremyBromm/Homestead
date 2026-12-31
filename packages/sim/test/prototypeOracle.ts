@@ -39,6 +39,8 @@ interface Oracle {
   close(): void;
   /** Today's build cost in dollars. */
   cost(templateId: string): number;
+  /** Monthly payment in dollars. */
+  payment(principal: number, apr: number, years: number): number;
 }
 
 function between(start: string, end: string): string {
@@ -61,6 +63,7 @@ export function loadPrototype(): Oracle {
       set: (s) => { S = s; },
       calc,
       cost: (id) => costOf(tpl(id)),
+      payment: pmt,
       close: () => { ${close} },
     };
   `);

@@ -5,6 +5,7 @@ export * from './build';
 export * from './calc';
 export * from './family';
 export * from './finance';
+export * from './loans';
 export * from './money';
 export * from './result';
 export * from './rng';

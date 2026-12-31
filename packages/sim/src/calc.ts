@@ -189,11 +189,17 @@ export function calcMonth(state: GameState): MonthCalc {
 
   // Amounts are summed unrounded per wallet and label, then rounded once.
   const groups = new Map<string, LedgerLine>();
-  const add = (category: LedgerCategory, label: string, walletId: Id, amount: number) => {
-    const key = JSON.stringify([category, label, walletId]);
+  const add = (
+    category: LedgerCategory,
+    label: string,
+    walletId: Id,
+    amount: number,
+    sourceId?: Id,
+  ) => {
+    const key = JSON.stringify([category, label, walletId, sourceId]);
     const line = groups.get(key);
     if (line) line.amount += amount;
-    else groups.set(key, { walletId, amount, label, category });
+    else groups.set(key, { walletId, amount, label, category, ...(sourceId && { sourceId }) });
   };
   const charge = (category: LedgerCategory, label: string, payer: Payer, amount: number) => {
     if (payer.type === 'wallet') return add(category, label, payer.walletId, -amount);
@@ -243,7 +249,7 @@ export function calcMonth(state: GameState): MonthCalc {
   }
 
   for (const loan of state.loans) {
-    add('loan', `${loan.name} payment`, loan.borrowerWalletId, -paymentDue(loan, month));
+    add('loan', `${loan.name} payment`, loan.borrowerWalletId, -paymentDue(loan, month), loan.id);
   }
 
   const dueThisMonth = (e: Expense) =>

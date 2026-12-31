@@ -36,6 +36,7 @@ import {
   type SetMarketPriceAction,
   type SetPayerAction,
 } from './finance';
+import { payOffLoan, takeLoan, type PayOffLoanAction, type TakeLoanAction } from './loans';
 import type { ActionResult } from './result';
 import type { Rng } from './rng';
 
@@ -55,6 +56,8 @@ export type Action =
   | SetPayerAction
   | SetMarketPriceAction
   | SetCashAction
+  | TakeLoanAction
+  | PayOffLoanAction
   | { type: 'advanceMonth' };
 
 /** The single entry point for changing a game. Never modifies `state`. */
@@ -90,6 +93,10 @@ export function applyAction(state: GameState, action: Action, rng: Rng): ActionR
       return setMarketPrice(state, action);
     case 'setCash':
       return setCash(state, action);
+    case 'takeLoan':
+      return takeLoan(state, action);
+    case 'payOffLoan':
+      return payOffLoan(state, action);
     case 'advanceMonth':
       return advanceMonth(state, rng);
   }

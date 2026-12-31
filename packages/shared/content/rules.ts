@@ -23,6 +23,8 @@ export const RULES = {
     /** Food (not beef) sells for more when anyone can cook. */
     cookingBonus: 1.1,
     carpentryCostMult: 0.9,
+    /** Taken off a new loan's rate when anyone has the finance skill. */
+    financeDiscountBps: 50,
   },
   propertyTax: {
     /** 0 = January; charged in December. */
