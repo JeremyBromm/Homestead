@@ -13,6 +13,7 @@ import {
 import { buildCost, findTemplate, incomeLines, splitShares } from './calc';
 import { allocate } from './money';
 import { dollars, refuse, type ActionResult } from './result';
+import { payerProblem } from './validate';
 
 export interface PlaceAction {
   type: 'place';
@@ -76,22 +77,6 @@ function clampToPlot(state: GameState, size: Footprint, rotation: Rotation, x: n
     return Math.min(Math.max(Math.round(value), min), max) + 0;
   };
   return { x: clamp(x, offset.x, offset.w), y: clamp(y, offset.y, offset.h) };
-}
-
-/** Returns why `payer` can't be used, or null. */
-function payerProblem(state: GameState, payer: Payer): string | null {
-  const exists = (id: Id) => state.wallets.some((w) => w.id === id);
-  if (payer.type === 'wallet') return exists(payer.walletId) ? null : 'Unknown wallet.';
-  const { split } = payer;
-  const ids = 'walletIds' in split ? split.walletIds : split.shares.map((s) => s.walletId);
-  if (!ids.length || !ids.every(exists)) return 'Unknown wallet.';
-  if (split.type === 'percent' || split.type === 'usage') {
-    const weights = split.shares.map((s) => ('bps' in s ? s.bps : s.units));
-    if (weights.some((w) => !(w >= 0)) || !weights.some((w) => w > 0)) {
-      return 'The split needs shares above zero.';
-    }
-  }
-  return null;
 }
 
 /** How much each wallet pays toward `total`. */

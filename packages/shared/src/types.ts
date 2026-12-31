@@ -177,6 +177,7 @@ export type LedgerCategory =
   | 'expense'
   | 'purchase'
   | 'refund'
+  | 'transfer'
   | 'event';
 
 export interface LedgerLine {

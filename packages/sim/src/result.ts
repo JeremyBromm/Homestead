@@ -6,7 +6,12 @@ export type SimEvent =
   | { type: 'overdrawn'; walletId: Id; balance: Cents }
   | { type: 'itemPlaced'; itemId: Id; cost: Cents }
   | { type: 'itemRemoved'; itemId: Id; refund: Cents }
-  | { type: 'buildingDesigned'; templateId: Id };
+  | { type: 'buildingDesigned'; templateId: Id }
+  | { type: 'personAdded'; personId: Id }
+  | { type: 'personRemoved'; personId: Id }
+  | { type: 'walletClosed'; walletId: Id; intoWalletId: Id; balance: Cents }
+  | { type: 'incomeSet'; streamId: Id }
+  | { type: 'expenseSet'; expenseId: Id };
 
 /** A refused action gives a reason and leaves the state as it was. */
 export type ActionResult =

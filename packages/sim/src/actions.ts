@@ -12,6 +12,30 @@ import {
   type RemoveAction,
   type RotateAction,
 } from './build';
+import {
+  addPerson,
+  removePerson,
+  updatePerson,
+  type AddPersonAction,
+  type RemovePersonAction,
+  type UpdatePersonAction,
+} from './family';
+import {
+  removeExpense,
+  removeIncome,
+  setCash,
+  setExpense,
+  setIncome,
+  setMarketPrice,
+  setPayer,
+  type RemoveExpenseAction,
+  type RemoveIncomeAction,
+  type SetCashAction,
+  type SetExpenseAction,
+  type SetIncomeAction,
+  type SetMarketPriceAction,
+  type SetPayerAction,
+} from './finance';
 import type { ActionResult } from './result';
 import type { Rng } from './rng';
 
@@ -21,6 +45,16 @@ export type Action =
   | RotateAction
   | RemoveAction
   | DesignBuildingAction
+  | AddPersonAction
+  | UpdatePersonAction
+  | RemovePersonAction
+  | SetIncomeAction
+  | RemoveIncomeAction
+  | SetExpenseAction
+  | RemoveExpenseAction
+  | SetPayerAction
+  | SetMarketPriceAction
+  | SetCashAction
   | { type: 'advanceMonth' };
 
 /** The single entry point for changing a game. Never modifies `state`. */
@@ -36,6 +70,26 @@ export function applyAction(state: GameState, action: Action, rng: Rng): ActionR
       return removeItem(state, action);
     case 'designBuilding':
       return designBuilding(state, action);
+    case 'addPerson':
+      return addPerson(state, action);
+    case 'updatePerson':
+      return updatePerson(state, action);
+    case 'removePerson':
+      return removePerson(state, action);
+    case 'setIncome':
+      return setIncome(state, action);
+    case 'removeIncome':
+      return removeIncome(state, action);
+    case 'setExpense':
+      return setExpense(state, action);
+    case 'removeExpense':
+      return removeExpense(state, action);
+    case 'setPayer':
+      return setPayer(state, action);
+    case 'setMarketPrice':
+      return setMarketPrice(state, action);
+    case 'setCash':
+      return setCash(state, action);
     case 'advanceMonth':
       return advanceMonth(state, rng);
   }

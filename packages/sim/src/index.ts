@@ -3,6 +3,8 @@ export * from './actions';
 export * from './advanceMonth';
 export * from './build';
 export * from './calc';
+export * from './family';
+export * from './finance';
 export * from './money';
 export * from './result';
 export * from './rng';
