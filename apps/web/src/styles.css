@@ -73,8 +73,11 @@ button:focus-visible {
   padding: calc(8px + env(safe-area-inset-top)) 12px 10px;
   display: grid;
   gap: 6px;
-  /* The bar is always dark, so its red and green are always the light ones. */
+  /* The bar is always dark, so it uses the dark theme's colors. Set outright: the
+     build's light-dark() fallback ignores a color-scheme set on one element. */
   color-scheme: dark;
+  --red: #ff9a8a;
+  --green: #9bd97f;
 }
 .hud-top {
   display: flex;
@@ -510,4 +513,12 @@ button.danger {
 }
 .bars i.under {
   background: var(--red);
+}
+.hud .ghost {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+input[type='file'] {
+  padding: 8px;
+  font-size: 14px;
 }

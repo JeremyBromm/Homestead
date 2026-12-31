@@ -9,6 +9,7 @@ export function EventDialog({
 }) {
   const event = describeEvent(game);
   if (!event) return null;
+  const firstOpen = event.choices.findIndex((c) => c.affordable);
 
   return (
     <div className="overlay">
@@ -21,7 +22,7 @@ export function EventDialog({
             key={choice.label}
             className={i === 0 ? 'choice primary' : 'choice'}
             disabled={!choice.affordable}
-            autoFocus={i === 0 && choice.affordable}
+            autoFocus={i === firstOpen}
             onClick={() => onChoose(i)}
           >
             <span>{choice.label}</span>

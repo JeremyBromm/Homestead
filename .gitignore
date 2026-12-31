@@ -5,3 +5,5 @@ coverage/
 *.tsbuildinfo
 .env*
 homestead-starter.zip
+test-results/
+playwright-report/

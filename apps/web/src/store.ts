@@ -1,5 +1,6 @@
 import {
   applyAction,
+  createGame,
   createRng,
   createSampleGame,
   findTemplate,
@@ -12,6 +13,7 @@ import {
 import { del, get, set } from 'idb-keyval';
 import { createStore } from 'zustand/vanilla';
 import { money, monthName, signedMoney, walletName } from './format';
+import type { NewGameForm } from './NewGameDialog';
 
 export const SAVE_KEY = 'homestead-save';
 export const BACKUP_KEY = 'homestead-save-unreadable';
@@ -33,6 +35,10 @@ export interface GameStore {
   /** Returns what happened, or null if the action was refused. */
   dispatch(action: Action): SimEvent[] | null;
   setPhoto(dataUrl: string | null): Promise<void>;
+  /** Counts games started, so the screen can start over with each. */
+  epoch: number;
+  /** Replaces the game, carrying the family over. False if it couldn't. */
+  newGame(options: NewGameForm, photo: string | null): Promise<boolean>;
   dismissNotice(): void;
 }
 
@@ -73,6 +79,20 @@ export function createGameStore(storage: SaveStorage, newSeed: () => number) {
         setState({ notice: 'Couldn’t save on this device.' });
       });
     };
+
+    const newAssetKey = () => `homestead-photo-${newSeed()}-${Date.now()}`;
+
+    /** Stores a photo before any game points at it. */
+    async function keepPhoto(key: string, dataUrl: string): Promise<boolean> {
+      if (!canSave) return true;
+      try {
+        await storage.set(key, dataUrl);
+        return true;
+      } catch {
+        setState({ notice: 'Couldn’t save that photo. The device may be full.' });
+        return false;
+      }
+    }
 
     async function read() {
       let text: string | undefined;
@@ -124,22 +144,33 @@ export function createGameStore(storage: SaveStorage, newSeed: () => number) {
       },
       async setPhoto(dataUrl) {
         const old = getState().game?.plot.photo?.assetKey;
-        const assetKey = `homestead-photo-${newSeed()}-${Date.now()}`;
-        if (dataUrl && canSave) {
-          try {
-            // Stored before the game points at it.
-            await storage.set(assetKey, dataUrl);
-          } catch {
-            setState({ notice: 'Couldn’t save that photo. The device may be full.' });
-            return;
-          }
-        }
+        const assetKey = newAssetKey();
+        if (dataUrl && !(await keepPhoto(assetKey, dataUrl))) return;
         setState({ photo: dataUrl });
         getState().dispatch({
           type: 'setPhoto',
           photo: dataUrl ? { assetKey, opacity: 0.9 } : null,
         });
         if (old && canSave) await storage.del(old).catch(() => {});
+      },
+      epoch: 0,
+      async newGame(options, photo) {
+        const from = getState().game;
+        if (!from) return false;
+        const assetKey = newAssetKey();
+        if (photo && !(await keepPhoto(assetKey, photo))) return false;
+        const game = createGame({
+          ...options,
+          startYear: new Date().getFullYear() + 1,
+          seed: newSeed(),
+          from,
+          ...(photo && { photo: { assetKey, opacity: 0.9 } }),
+        });
+        setState({ game, photo, notice: null, epoch: getState().epoch + 1 });
+        persist(game);
+        const old = from.plot.photo?.assetKey;
+        if (old && canSave) await storage.del(old).catch(() => {});
+        return true;
       },
       dismissNotice: () => setState({ notice: null }),
     };

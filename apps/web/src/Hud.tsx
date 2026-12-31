@@ -1,7 +1,15 @@
 import { calcMonth, type GameState } from '@homestead/sim';
 import { dateText, money, signedMoney } from './format';
 
-export function Hud({ game, onNextMonth }: { game: GameState; onNextMonth: () => void }) {
+export function Hud({
+  game,
+  onNew,
+  onNextMonth,
+}: {
+  game: GameState;
+  onNew: () => void;
+  onNextMonth: () => void;
+}) {
   const { net, hoursNeeded, hoursAvailable } = calcMonth(game);
   const cash = game.wallets.reduce((a, w) => a + w.balance, 0);
   const short = hoursNeeded > hoursAvailable;
@@ -20,6 +28,9 @@ export function Hud({ game, onNextMonth }: { game: GameState; onNextMonth: () =>
             {dateText(game)} · {mode}
           </span>
         </div>
+        <button className="ghost" onClick={onNew}>
+          New
+        </button>
         <button className="primary" onClick={onNextMonth} disabled={!!game.pendingEvent}>
           Next month ▸
         </button>

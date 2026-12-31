@@ -5,6 +5,7 @@ import { EventDialog } from './EventDialog';
 import { Hud } from './Hud';
 import type { Point } from './map/camera';
 import { MapView } from './map/MapView';
+import { NewGameDialog } from './NewGameDialog';
 import { BuildPane } from './panes/BuildPane';
 import { DesignPane, NEW_DESIGN } from './panes/DesignPane';
 import { FamilyPane } from './panes/FamilyPane';
@@ -24,7 +25,13 @@ const TABS = {
 };
 
 export function App({ store = gameStore }: { store?: typeof gameStore }) {
-  const { game, photo, notice, load, dispatch, setPhoto, dismissNotice } = useStore(store);
+  const epoch = useStore(store, (s) => s.epoch);
+  return <Screen key={epoch} store={store} />;
+}
+
+function Screen({ store }: { store: typeof gameStore }) {
+  const { game, photo, notice, load, dispatch, setPhoto, newGame, dismissNotice } = useStore(store);
+  const [starting, setStarting] = useState(false);
   const [tab, setTab] = useState<keyof typeof TABS>('build');
   const [selectedId, setSelectedId] = useState<Id | null>(null);
   const [buyer, setBuyer] = useState<Id>('');
@@ -64,7 +71,11 @@ export function App({ store = gameStore }: { store?: typeof gameStore }) {
 
   return (
     <>
-      <Hud game={game} onNextMonth={() => dispatch({ type: 'advanceMonth' })} />
+      <Hud
+        game={game}
+        onNew={() => setStarting(true)}
+        onNextMonth={() => dispatch({ type: 'advanceMonth' })}
+      />
       <div className="map-area">
         <MapView
           game={game}
@@ -135,6 +146,14 @@ export function App({ store = gameStore }: { store?: typeof gameStore }) {
       <div className="toast" role="status">
         {notice && <span>{notice}</span>}
       </div>
+      {starting && (
+        <NewGameDialog
+          game={game}
+          onCancel={() => setStarting(false)}
+          // A new game remounts the screen, which closes this.
+          onStart={async (options, picture) => void (await newGame(options, picture))}
+        />
+      )}
       <EventDialog game={game} onChoose={(choice) => dispatch({ type: 'resolveEvent', choice })} />
     </>
   );
