@@ -1,13 +1,25 @@
-import { useEffect } from 'react';
+import { findTemplate, plotSide, type Id } from '@homestead/sim';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { EventDialog } from './EventDialog';
 import { Hud } from './Hud';
+import type { Point } from './map/camera';
 import { MapView } from './map/MapView';
 import { Overview } from './Overview';
+import { BuildPane } from './panes/BuildPane';
+import { DesignPane, NEW_DESIGN } from './panes/DesignPane';
+import { SelectionBar } from './SelectionBar';
 import { gameStore } from './store';
+
+const TABS = { build: 'Build', design: 'Design', summary: 'Summary' };
 
 export function App({ store = gameStore }: { store?: typeof gameStore }) {
   const { game, photo, notice, load, dispatch, setPhoto, dismissNotice } = useStore(store);
+  const [tab, setTab] = useState<keyof typeof TABS>('build');
+  const [selectedId, setSelectedId] = useState<Id | null>(null);
+  const [buyer, setBuyer] = useState<Id>('');
+  const [design, setDesign] = useState(NEW_DESIGN);
+  const centreRef = useRef<Point | null>(null);
 
   useEffect(() => {
     void load();
@@ -21,12 +33,90 @@ export function App({ store = gameStore }: { store?: typeof gameStore }) {
 
   if (!game) return <p className="loading">Loading…</p>;
 
+  const selected = game.items.find((i) => i.id === selectedId);
+  // A closed wallet falls back to the common fund.
+  const buyerId = (game.wallets.find((w) => w.id === buyer) ?? game.wallets[0]!).id;
+
+  function place(templateId: Id, at?: Point, ownerWalletId = buyerId) {
+    // The store's copy, so a design added a moment ago is found.
+    const current = store.getState().game!;
+    const { w, h } = findTemplate(current, templateId).footprint;
+    const middle = plotSide(current.plot.acres) / 2;
+    const centre = centreRef.current ?? { x: middle, y: middle };
+    const events = dispatch({
+      type: 'place',
+      templateId,
+      ownerWalletId,
+      ...(at ?? { x: centre.x - w / 2, y: centre.y - h / 2 }),
+    });
+    for (const e of events ?? []) if (e.type === 'itemPlaced') setSelectedId(e.itemId);
+  }
+
   return (
     <>
       <Hud game={game} onNextMonth={() => dispatch({ type: 'advanceMonth' })} />
-      <MapView game={game} photo={photo} onPhoto={(dataUrl) => void setPhoto(dataUrl)} />
+      <div className="map-area">
+        <MapView
+          game={game}
+          photo={photo}
+          onPhoto={(dataUrl) => void setPhoto(dataUrl)}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          onMove={(itemId, x, y) => dispatch({ type: 'move', itemId, x, y })}
+          centreRef={centreRef}
+        />
+        {selected && (
+          <SelectionBar
+            key={selected.id}
+            game={game}
+            itemId={selected.id}
+            onRotate={() => dispatch({ type: 'rotate', itemId: selected.id })}
+            onDuplicate={() =>
+              place(
+                selected.templateId,
+                { x: selected.x + 12, y: selected.y + 12 },
+                selected.ownerWalletId,
+              )
+            }
+            onRemove={() => dispatch({ type: 'remove', itemId: selected.id })}
+            onOwner={(ownerWalletId) =>
+              dispatch({ type: 'setPayer', itemId: selected.id, ownerWalletId })
+            }
+          />
+        )}
+      </div>
       <main>
-        <Overview game={game} />
+        <nav className="tabs" role="tablist">
+          {(Object.keys(TABS) as (keyof typeof TABS)[]).map((key) => (
+            <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>
+              {TABS[key]}
+            </button>
+          ))}
+        </nav>
+        <div className="pane" role="tabpanel">
+          {tab === 'build' && (
+            <BuildPane
+              game={game}
+              buyerId={buyerId}
+              onBuyer={setBuyer}
+              onPlace={(id) => place(id)}
+            />
+          )}
+          {tab === 'design' && (
+            <DesignPane
+              game={game}
+              form={design}
+              onChange={setDesign}
+              onAdd={(action) => {
+                const events = dispatch(action);
+                for (const e of events ?? []) {
+                  if (e.type === 'buildingDesigned') place(e.templateId);
+                }
+              }}
+            />
+          )}
+          {tab === 'summary' && <Overview game={game} />}
+        </div>
       </main>
       <div className="toast" role="status">
         {notice && <span>{notice}</span>}

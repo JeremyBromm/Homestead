@@ -2,6 +2,7 @@ import {
   applyAction,
   createRng,
   createSampleGame,
+  findTemplate,
   loadGame,
   saveGame,
   type Action,
@@ -29,15 +30,24 @@ export interface GameStore {
   /** A short message for the player. */
   notice: string | null;
   load(): Promise<void>;
-  dispatch(action: Action): void;
+  /** Returns what happened, or null if the action was refused. */
+  dispatch(action: Action): SimEvent[] | null;
   setPhoto(dataUrl: string | null): Promise<void>;
   dismissNotice(): void;
 }
 
-function describe(events: SimEvent[]): string | null {
+function describe(events: SimEvent[], before: GameState, after: GameState): string | null {
   const text = events.flatMap((e) => {
     if (e.type === 'monthClosed') {
       return [`${monthName(e.month)} closed: ${signedMoney(e.net)}.`];
+    }
+    if (e.type === 'itemPlaced') {
+      const item = after.items.find((i) => i.id === e.itemId)!;
+      return [`${findTemplate(after, item.templateId).name} placed for ${money(e.cost)}.`];
+    }
+    if (e.type === 'itemRemoved') {
+      const item = before.items.find((i) => i.id === e.itemId)!;
+      return [`${findTemplate(before, item.templateId).name} removed, ${money(e.refund)} back.`];
     }
     if (e.type === 'loanPaidOff') return [`${e.name} paid in full!`];
     if (e.type === 'overdrawn') return [`Overdrawn by ${money(-e.balance)}.`];
@@ -97,14 +107,15 @@ export function createGameStore(storage: SaveStorage, newSeed: () => number) {
       load: () => (loading ??= read()),
       dispatch(action) {
         const { game } = getState();
-        if (!game) return;
+        if (!game) return null;
         const result = applyAction(game, action, createRng(game.rngState));
         if (!result.ok) {
           setState({ notice: result.reason });
-          return;
+          return null;
         }
-        setState({ game: result.state, notice: describe(result.events) });
+        setState({ game: result.state, notice: describe(result.events, game, result.state) });
         persist(result.state);
+        return result.events;
       },
       async setPhoto(dataUrl) {
         const old = getState().game?.plot.photo?.assetKey;

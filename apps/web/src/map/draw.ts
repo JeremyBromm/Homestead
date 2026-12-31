@@ -1,6 +1,24 @@
 /** Top-down drawings in feet, after the prototype's SVG sprites. */
 import { createRng, type BuildingTemplate } from '@homestead/sim';
-import type { Graphics } from 'pixi.js';
+
+type Fill = string | number | { color: string | number; alpha?: number };
+interface Stroke {
+  color: string | number;
+  width: number;
+  alpha?: number;
+}
+
+/** The part of Pixi's Graphics these drawings use, so they can also be written out as SVG. */
+export interface Pen {
+  clear(): unknown;
+  rect(x: number, y: number, w: number, h: number): Pen;
+  circle(x: number, y: number, r: number): Pen;
+  ellipse(x: number, y: number, rx: number, ry: number): Pen;
+  moveTo(x: number, y: number): Pen;
+  lineTo(x: number, y: number): Pen;
+  fill(style: Fill): Pen;
+  stroke(style: Stroke): Pen;
+}
 
 export const PALETTES = {
   light: { grass: '#77b24f', tuft: '#6aa746', field: '#86bd5c', outside: '#5a8f3c' },
@@ -14,13 +32,13 @@ const shade = (hex: string, factor = 0.72) => {
   return (channel(16) << 16) | (channel(8) << 8) | channel(0);
 };
 
-function tree(g: Graphics, x: number, y: number, r: number) {
+function tree(g: Pen, x: number, y: number, r: number) {
   g.circle(x + r * 0.3, y + r * 0.35, r).fill({ color: '#000', alpha: 0.22 });
   g.circle(x, y, r).fill('#2f6b2c');
   g.circle(x - r * 0.3, y - r * 0.3, r * 0.55).fill('#4f9440');
 }
 
-function dashedLine(g: Graphics, x0: number, y0: number, x1: number, y1: number, dash: number) {
+function dashedLine(g: Pen, x0: number, y0: number, x1: number, y1: number, dash: number) {
   const length = Math.hypot(x1 - x0, y1 - y0);
   for (let at = 0; at < length; at += dash * 1.6) {
     const end = Math.min(at + dash, length);
@@ -29,7 +47,7 @@ function dashedLine(g: Graphics, x0: number, y0: number, x1: number, y1: number,
   }
 }
 
-function dashedRect(g: Graphics, w: number, h: number, dash: number, color: string, width: number) {
+function dashedRect(g: Pen, w: number, h: number, dash: number, color: string, width: number) {
   dashedLine(g, 0, 0, w, 0, dash);
   dashedLine(g, w, 0, w, h, dash);
   dashedLine(g, w, h, 0, h, dash);
@@ -37,7 +55,7 @@ function dashedRect(g: Graphics, w: number, h: number, dash: number, color: stri
   g.stroke({ color, width });
 }
 
-function gable(g: Graphics, w: number, h: number, roof: string, dim = 0.72, shadow = 3) {
+function gable(g: Pen, w: number, h: number, roof: string, dim = 0.72, shadow = 3) {
   g.rect(shadow, shadow, w, h).fill({ color: '#000', alpha: 0.25 });
   g.rect(0, 0, w, h / 2).fill(roof);
   g.rect(0, h / 2, w, h / 2).fill(shade(roof, dim));
@@ -47,7 +65,7 @@ function gable(g: Graphics, w: number, h: number, roof: string, dim = 0.72, shad
   g.rect(0, 0, w, h).stroke({ color: '#000', alpha: 0.35, width: 0.8 });
 }
 
-export function drawBuilding(g: Graphics, t: BuildingTemplate, palette: Palette) {
+export function drawBuilding(g: Pen, t: BuildingTemplate, palette: Palette) {
   const { w, h } = t.footprint;
   const roof = t.design?.roofColor;
   g.clear();
@@ -148,7 +166,7 @@ export function drawBuilding(g: Graphics, t: BuildingTemplate, palette: Palette)
 }
 
 /** Grass, and trees beyond the fence line. */
-export function drawGround(g: Graphics, side: number, palette: Palette) {
+export function drawGround(g: Pen, side: number, palette: Palette) {
   g.clear();
   g.rect(-side * 3, -side * 3, side * 7, side * 7).fill(palette.outside);
   const rng = createRng(11);
@@ -173,7 +191,7 @@ export function drawGround(g: Graphics, side: number, palette: Palette) {
 }
 
 /** The grid, fence line, corners and scale bar, drawn over any photo. */
-export function drawSurvey(g: Graphics, side: number) {
+export function drawSurvey(g: Pen, side: number) {
   g.clear();
   for (let at = 50; at < side; at += 50)
     g.moveTo(at, 0).lineTo(at, side).moveTo(0, at).lineTo(side, at);
@@ -189,4 +207,8 @@ export function drawSurvey(g: Graphics, side: number) {
   }
   g.rect(10, side + 18, 100, 5).fill('#fff');
   g.rect(10, side + 18, 50, 5).fill('#1f3326');
+}
+
+export function drawOutline(g: Pen, w: number, h: number) {
+  dashedRect(g, w, h, 5, '#f2b632', 2);
 }

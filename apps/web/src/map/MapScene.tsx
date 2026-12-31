@@ -1,9 +1,15 @@
-import { findTemplate, plotSide, type GameState, type PlacedItem } from '@homestead/sim';
+import {
+  findTemplate,
+  itemBounds,
+  plotSide,
+  type GameState,
+  type PlacedItem,
+} from '@homestead/sim';
 import { Application, extend, useApplication } from '@pixi/react';
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { useCallback, useEffect, useState } from 'react';
 import type { Camera, Size } from './camera';
-import { PALETTES, drawBuilding, drawGround, drawSurvey, type Palette } from './draw';
+import { PALETTES, drawBuilding, drawGround, drawOutline, drawSurvey, type Palette } from './draw';
 
 extend({ Container, Graphics, Sprite, Text });
 
@@ -12,6 +18,7 @@ export interface MapSceneProps {
   photo: string | null;
   camera: Camera;
   size: Size;
+  selectedId: string | null;
 }
 
 function Resizer({ size }: { size: Size }) {
@@ -80,7 +87,21 @@ function Building({
   );
 }
 
-export function MapScene({ game, photo, camera, size }: MapSceneProps) {
+/** The dashed box around the selected item. */
+function Outline({ item, game }: { item: PlacedItem; game: GameState }) {
+  const box = itemBounds(item, findTemplate(game, item.templateId).footprint);
+  const draw = useCallback(
+    (g: Graphics) => {
+      g.clear();
+      drawOutline(g, box.w + 4, box.h + 4);
+    },
+    [box.w, box.h],
+  );
+  return <pixiGraphics draw={draw} x={box.x - 2} y={box.y - 2} />;
+}
+
+export function MapScene({ game, photo, camera, size, selectedId }: MapSceneProps) {
+  const selected = game.items.find((i) => i.id === selectedId);
   const palette = usePalette();
   const texture = usePhotoTexture(photo);
   const side = plotSide(game.plot.acres);
@@ -118,6 +139,7 @@ export function MapScene({ game, photo, camera, size }: MapSceneProps) {
         {game.items.map((item) => (
           <Building key={item.id} item={item} game={game} palette={palette} />
         ))}
+        {selected && <Outline item={selected} game={game} />}
       </pixiContainer>
     </Application>
   );
