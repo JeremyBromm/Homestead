@@ -93,7 +93,10 @@ describe('paying a loan down', () => {
     const { termMonths } = LOAN_PRODUCTS[type];
     for (let m = 0; m < termMonths; m++) {
       expect(s.loans, `month ${m}`).toHaveLength(1);
-      s = ok(s, { type: 'advanceMonth' });
+      // Not `ok`: copying a state with a 30-year log every month is slow.
+      const result = applyAction(s, { type: 'advanceMonth' }, createRng(1));
+      if (!result.ok) throw new Error(result.reason);
+      s = result.state;
     }
     expect(s.loans).toEqual([]);
   });

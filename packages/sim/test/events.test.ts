@@ -121,6 +121,9 @@ describe('event rolls', () => {
   it('pick the same events as the prototype from the same random numbers', () => {
     const kinds = [[], ['coop'], ['well', 'garden'], CATALOG.map((t) => t.id)];
     let raised = 0;
+    // Building the prototype's functions is slow, so do it once and swap the generator.
+    let rng = createRng(0);
+    const proto = loadPrototypeEvents(() => rng.next());
     for (const difficulty of DIFFICULTIES) {
       for (const tids of kinds) {
         for (let seed = 1; seed <= 150; seed++) {
@@ -128,8 +131,7 @@ describe('event rolls', () => {
           p.diff = difficulty;
           p.items = tids.map((tid, i) => ({ uid: i + 1, tid, x: 0, y: 0, rot: 0, built: 0 }));
           p.family = ['Ada', 'Ben', 'Cam'].map((name) => ({ name, age: 30, hrs: 10, skills: [] }));
-          const rng = createRng(seed);
-          const proto = loadPrototypeEvents(rng.next);
+          rng = createRng(seed);
           proto.set(p);
           const theirs = proto.roll();
 

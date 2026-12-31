@@ -4,9 +4,11 @@
   "type": "module",
   "packageManager": "pnpm@12.31.0",
   "scripts": {
+    "dev": "pnpm --filter @homestead/web dev",
+    "build": "turbo run build",
     "test": "turbo run test",
     "lint": "eslint . && turbo run typecheck",
-    "format": "prettier --write \"packages/**/*.ts\""
+    "format": "prettier --write \"{apps,packages}/**/*.{ts,tsx,css}\" \"!**/dist/**\""
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

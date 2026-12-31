@@ -3,6 +3,7 @@
   "globalDependencies": ["tsconfig.base.json", "prototype/index.html"],
   "tasks": {
     "transit": { "dependsOn": ["^transit"] },
+    "build": { "dependsOn": ["transit"], "outputs": ["dist/**"] },
     "test": { "dependsOn": ["transit"] },
     "typecheck": { "dependsOn": ["transit"] }
   }
