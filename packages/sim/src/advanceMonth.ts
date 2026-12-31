@@ -1,12 +1,14 @@
 import type { GameState, LogEntry } from '@homestead/shared';
 import { calcMonth, paymentDue } from './calc';
+import { rollEvent } from './events';
 import { monthlyInterest } from './money';
 import { dollars, type ActionResult, type SimEvent } from './result';
 import type { Rng } from './rng';
 
 /**
  * Closes the current month. Does not modify `state`.
- * Challenge events will draw from `rng` once they exist (step 5).
+ * In challenge mode an event may arrive for the new month, drawn from `rng`. Build the rng
+ * from `state.rngState` so a saved game replays the same way.
  */
 export function advanceMonth(state: GameState, rng: Rng): ActionResult {
   if (state.pendingEvent) return { ok: false, reason: 'Resolve the pending event first.' };
@@ -43,21 +45,25 @@ export function advanceMonth(state: GameState, rng: Rng): ActionResult {
     }
   }
 
-  return {
-    ok: true,
-    events,
-    state: {
-      ...state,
-      month: month + 1,
-      wallets,
-      loans: nextLoans,
-      modifiers,
-      log: [...state.log, ...log],
-      history: [
-        ...state.history,
-        { month, balances: Object.fromEntries(wallets.map((w) => [w.id, w.balance])) },
-      ],
-      rngState: rng.getState(),
-    },
+  const next: GameState = {
+    ...state,
+    month: month + 1,
+    wallets,
+    loans: nextLoans,
+    modifiers,
+    log: [...state.log, ...log],
+    history: [
+      ...state.history,
+      { month, balances: Object.fromEntries(wallets.map((w) => [w.id, w.balance])) },
+    ],
   };
+  if (state.mode === 'challenge') {
+    next.pendingEvent = rollEvent(next, rng);
+    if (next.pendingEvent) {
+      events.push({ type: 'eventRaised', eventId: next.pendingEvent.eventId });
+    }
+  }
+  next.rngState = rng.getState();
+
+  return { ok: true, events, state: next };
 }

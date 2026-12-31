@@ -2,6 +2,8 @@ import type { Cents, GameState, Id } from '@homestead/shared';
 
 export type SimEvent =
   | { type: 'monthClosed'; month: number; net: Cents; laborFactor: number }
+  | { type: 'eventRaised'; eventId: Id }
+  | { type: 'eventResolved'; eventId: Id; choice: number }
   | { type: 'loanTaken'; loanId: Id; amount: Cents }
   | { type: 'loanPaidOff'; loanId: Id; name: string }
   | { type: 'overdrawn'; walletId: Id; balance: Cents }

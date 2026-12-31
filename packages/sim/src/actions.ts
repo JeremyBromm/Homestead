@@ -12,6 +12,7 @@ import {
   type RemoveAction,
   type RotateAction,
 } from './build';
+import { resolveEvent, type ResolveEventAction } from './events';
 import {
   addPerson,
   removePerson,
@@ -58,6 +59,7 @@ export type Action =
   | SetCashAction
   | TakeLoanAction
   | PayOffLoanAction
+  | ResolveEventAction
   | { type: 'advanceMonth' };
 
 /** The single entry point for changing a game. Never modifies `state`. */
@@ -97,6 +99,8 @@ export function applyAction(state: GameState, action: Action, rng: Rng): ActionR
       return takeLoan(state, action);
     case 'payOffLoan':
       return payOffLoan(state, action);
+    case 'resolveEvent':
+      return resolveEvent(state, action);
     case 'advanceMonth':
       return advanceMonth(state, rng);
   }
