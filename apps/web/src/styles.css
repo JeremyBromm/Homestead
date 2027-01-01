@@ -282,6 +282,18 @@ main {
   position: absolute !important;
   inset: 0;
 }
+/* The designer's look at one building. */
+.preview3d {
+  display: flex;
+  flex-direction: column;
+  height: min(52dvh, 420px);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.preview3d .view3d {
+  position: relative;
+  flex: 1;
+}
 .view3d-message {
   margin: auto;
   padding: 60px 24px;

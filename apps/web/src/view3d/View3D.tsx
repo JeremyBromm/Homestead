@@ -15,12 +15,11 @@ import { Building, hasBuilding } from './Building';
 import { Controls } from './Controls';
 import { Feature } from './Feature';
 import { Ground } from './Ground';
+import { keepForOffline } from './keep';
 import { Outline, TapToSelect } from './Selecting';
 
-/** Asks the offline worker to keep the 3D files, now that this player uses them. */
-function keepForOffline() {
-  void navigator.serviceWorker?.ready.then((r) => r.active?.postMessage('keep-3d'));
-}
+// Part of this module so that there is only one 3D download.
+export { Preview3D } from './Preview3D';
 
 function CountFrames() {
   useFrame(() => frameDrawn());

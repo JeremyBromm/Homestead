@@ -183,6 +183,7 @@ function Screen({ store }: { store: typeof gameStore }) {
             <DesignPane
               game={game}
               form={design}
+              can3d={has3d}
               onChange={setDesign}
               onAdd={(action) => {
                 const events = dispatch(action);

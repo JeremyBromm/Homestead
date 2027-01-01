@@ -8,6 +8,7 @@ import {
 import { useState } from 'react';
 import { money } from '../format';
 import { Thumbnail } from '../map/Thumbnail';
+import { PreviewDialog } from '../PreviewDialog';
 
 const { finishBps, roofColors, minFeet, maxFeet } = RULES.design;
 const title = (s: string) => s[0]!.toUpperCase() + s.slice(1);
@@ -37,14 +38,18 @@ export function DesignPane({
   form,
   onChange,
   onAdd,
+  can3d,
 }: {
   game: GameState;
   /** Held by the app, so switching tabs keeps what you typed. */
   form: DesignForm;
   onChange: (form: DesignForm) => void;
   onAdd: (design: DesignBuildingAction) => void;
+  /** Whether to offer the 3D preview. */
+  can3d: boolean;
 }) {
   const [added, setAdded] = useState(false);
+  const [seeing, setSeeing] = useState(false);
   const design: DesignBuildingAction = {
     ...form,
     type: 'designBuilding',
@@ -137,6 +142,10 @@ export function DesignPane({
           </span>
         </div>
       </div>
+      {can3d && <button onClick={() => setSeeing(true)}>See in 3D</button>}
+      {seeing && (
+        <PreviewDialog template={preview} month={game.month} onClose={() => setSeeing(false)} />
+      )}
       <button
         className="primary"
         onClick={() => {
