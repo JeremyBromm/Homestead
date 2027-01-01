@@ -1,0 +1,139 @@
+import { useEffect, useMemo } from 'react';
+import { BufferAttribute, BufferGeometry, DoubleSide } from 'three';
+import { TRIM, roofColor } from '../scene/colors';
+import { toWorld, yaw, type SceneItem } from '../scene/model';
+import { gable } from './shapes';
+
+/** How each kind looks from the side, in feet. `story` is the height of one floor's walls. */
+const LOOKS = {
+  house: { story: 10, walls: '#e9ddc4', door: { w: 4, h: 7 } },
+  cabin: { story: 9, walls: '#a9845a', door: { w: 3, h: 7 } },
+  barn: { story: 14, walls: '#a8362c', door: { w: 14, h: 11 } },
+  shop: { story: 12, walls: '#c3c9cc', door: { w: 10, h: 9 } },
+};
+const GLASS = '#35505f';
+const DOOR = '#5a3d28';
+
+type Kind = keyof typeof LOOKS;
+type Built = SceneItem & { template: { kind: Kind } };
+
+export const hasBuilding = (item: SceneItem): item is Built => item.template.kind in LOOKS;
+
+function Box({
+  size,
+  at,
+  color,
+}: {
+  size: [number, number, number];
+  at: [number, number, number];
+  color: string;
+}) {
+  return (
+    <mesh position={at}>
+      <boxGeometry args={size} />
+      <meshLambertMaterial color={color} />
+    </mesh>
+  );
+}
+
+function useTriangles(positions: Float32Array) {
+  const geometry = useMemo(() => {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(positions, 3));
+    g.computeVertexNormals();
+    return g;
+  }, [positions]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return geometry;
+}
+
+function Roof({ w, d, color, walls }: { w: number; d: number; color: string; walls: string }) {
+  const shape = useMemo(() => gable(w, d, d * 0.28, 1), [w, d]);
+  return (
+    <>
+      <mesh geometry={useTriangles(shape.slopes)}>
+        {/* Both sides, as the underside shows at the overhang. */}
+        <meshLambertMaterial color={color} side={DoubleSide} />
+      </mesh>
+      <mesh geometry={useTriangles(shape.ends)}>
+        <meshLambertMaterial color={walls} />
+      </mesh>
+    </>
+  );
+}
+
+/** Windows along the front and back of each floor, leaving room for the front door. */
+function Windows({ w, d, story, stories }: Record<'w' | 'd' | 'story' | 'stories', number>) {
+  const count = Math.max(1, Math.floor(w / 10));
+  return Array.from({ length: stories }, (_, floor) =>
+    Array.from({ length: count }, (_, i) => {
+      const x = ((i + 0.5) / count - 0.5) * w;
+      const y = floor * story + story * 0.55;
+      return [1, -1].map(
+        (face) =>
+          !(floor === 0 && face === 1 && Math.abs(x) < 4) && (
+            <Box
+              key={`${floor}-${i}-${face}`}
+              size={[3, 3.5, 0.3]}
+              at={[x, y, (face * d) / 2]}
+              color={GLASS}
+            />
+          ),
+      );
+    }),
+  );
+}
+
+/** A building, drawn around the middle of its footprint and then turned into place. */
+export function Building({ item, side }: { item: Built; side: number }) {
+  const { template, centre, rotation } = item;
+  const { kind, design } = template;
+  const { w, h: d } = template.footprint;
+  const look = LOOKS[kind];
+  const stories = design?.stories ?? 1;
+  const height = look.story * stories;
+  const home = kind === 'house' || kind === 'cabin';
+  const color = roofColor(kind, design);
+  const chimney = Math.max(2, w * 0.06);
+
+  return (
+    <group position={toWorld(centre, side)} rotation={[0, yaw(rotation), 0]}>
+      <Box size={[w, height, d]} at={[0, height / 2, 0]} color={look.walls} />
+      <group position={[0, height, 0]}>
+        <Roof w={w} d={d} color={color} walls={look.walls} />
+      </group>
+      {/* The front faces south, toward the bottom of the map. */}
+      <Box
+        size={[Math.min(look.door.w, w * 0.6), look.door.h, 0.5]}
+        at={[0, look.door.h / 2, d / 2]}
+        color={DOOR}
+      />
+      {home && <Windows w={w} d={d} story={look.story} stories={stories} />}
+      {home && (
+        // Where the 2D map draws it, tall enough to clear the ridge.
+        <Box
+          size={[chimney, d * 0.28 + 3, chimney]}
+          at={[w * 0.2 + chimney / 2, height + (d * 0.28 + 3) / 2, -d * 0.38 + chimney / 2]}
+          color={TRIM.chimney}
+        />
+      )}
+      {kind === 'house' && (
+        <>
+          <Box size={[w * 0.7, 0.8, d * 0.18]} at={[0, 0.4, d * 0.59]} color={TRIM.porch} />
+          <Box size={[w * 0.7, 0.5, d * 0.18]} at={[0, 8.6, d * 0.59]} color={color} />
+          {[-1, -1 / 3, 1 / 3, 1].map((at) => (
+            <Box
+              key={at}
+              size={[0.6, 8.2, 0.6]}
+              at={[at * (w * 0.35 - 0.5), 4.5, d * 0.68 - 0.5]}
+              color={TRIM.porch}
+            />
+          ))}
+        </>
+      )}
+      {kind === 'barn' && (
+        <Box size={[6, 5, 6]} at={[0, height + d * 0.28 + 1, 0]} color={TRIM.cupola} />
+      )}
+    </group>
+  );
+}

@@ -37,13 +37,22 @@ export function sceneItems(game: GameState): SceneItem[] {
   });
 }
 
+/**
+ * Where the 3D view stands something that is at `point` on the map: as [x, y, z] with the
+ * middle of the plot at the origin, x to the east, y up and z to the south.
+ */
+export const toWorld = (
+  point: { x: number; y: number },
+  side: number,
+): [number, number, number] => [point.x - side / 2, 0, point.y - side / 2];
+
+/** The turn about the upright axis. three.js counts it the other way round from the map. */
+export const yaw = (rotation: Rotation) => (-rotation * Math.PI) / 180;
+
 /** Feet between fence posts, at most. */
 const POST_SPACING = 12;
 
-/**
- * Where the 3D view stands the posts, as [x, z]. It puts the middle of the plot at the
- * origin, with x to the east and z to the south, so 2D's top edge is the far one.
- */
+/** Where the 3D view stands the posts, as [x, z] from the middle of the plot. */
 export function fencePosts(side: number): [number, number][] {
   const spans = Math.ceil(side / POST_SPACING);
   const half = side / 2;
