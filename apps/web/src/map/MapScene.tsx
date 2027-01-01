@@ -7,6 +7,7 @@ import type { Palette } from '../scene/colors';
 import { sceneItems, type SceneItem } from '../scene/model';
 import { usePalette } from '../scene/usePalette';
 import { drawBuilding, drawGround, drawOutline, drawSurvey } from './draw';
+import { Redraw } from './Redraw';
 
 extend({ Container, Graphics, Sprite, Text });
 
@@ -17,17 +18,6 @@ export interface MapSceneProps {
   size: Size;
   selectedId: string | null;
   paused?: boolean;
-}
-
-/** Stops drawing frames while the map is out of sight. */
-function Pause({ paused }: { paused: boolean }) {
-  const { app, isInitialised } = useApplication();
-  useEffect(() => {
-    if (!isInitialised) return;
-    if (paused) app.ticker.stop();
-    else app.ticker.start();
-  }, [app, isInitialised, paused]);
-  return null;
 }
 
 function Resizer({ size }: { size: Size }) {
@@ -106,10 +96,11 @@ export function MapScene({ game, photo, camera, size, selectedId, paused }: MapS
       background={palette.outside}
       antialias
       autoDensity
+      // Redraw below draws it, when there is something new to show.
+      autoStart={false}
       resolution={window.devicePixelRatio || 1}
     >
       <Resizer size={size} />
-      <Pause paused={!!paused} />
       <pixiContainer x={camera.x} y={camera.y} scale={camera.scale}>
         <pixiGraphics draw={ground} />
         {texture && (
@@ -133,6 +124,7 @@ export function MapScene({ game, photo, camera, size, selectedId, paused }: MapS
         ))}
         {selected && <Outline item={selected} />}
       </pixiContainer>
+      <Redraw paused={paused} />
     </Application>
   );
 }

@@ -4,8 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
 const THREE = 'THREE.WebGLRenderer';
 
 /**
- * The scripts kept for offline use that contain three.js. Read all at once: the 2D map
- * redraws every frame, and without a graphics card each wait in the page is slow.
+ * The scripts kept for offline use that contain three.js. Read all at once: without a
+ * graphics card each wait in the page is slow.
  */
 const cached3d = (page: Page) =>
   page.evaluate(async (marker) => {

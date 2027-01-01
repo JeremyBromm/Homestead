@@ -2,6 +2,7 @@ import { findTemplate, plotSide, type Id } from '@homestead/sim';
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { EventDialog } from './EventDialog';
+import { FrameRate } from './FrameRate';
 import { Hud } from './Hud';
 import type { Point } from './map/camera';
 import { MapView } from './map/MapView';
@@ -13,6 +14,7 @@ import { LogPane } from './panes/LogPane';
 import { MarketPane } from './panes/MarketPane';
 import { MoneyPane } from './panes/MoneyPane';
 import { lookingAt, startSpot, type Camera3D } from './scene/camera3d';
+import { loadQuality, QUALITY, saveQuality } from './scene/quality';
 import { SelectionBar } from './SelectionBar';
 import { gameStore } from './store';
 import { View3DLoader } from './View3DLoader';
@@ -44,6 +46,8 @@ function Screen({ store }: { store: typeof gameStore }) {
   // Hidden until it is finished: the button only appears at ?3d.
   const [has3d] = useState(() => new URLSearchParams(location.search).has('3d'));
   const [in3d, setIn3d] = useState(false);
+  const [quality, setQuality] = useState(loadQuality);
+  const [showFps] = useState(() => new URLSearchParams(location.search).has('fps'));
 
   useEffect(() => {
     void load();
@@ -58,6 +62,7 @@ function Screen({ store }: { store: typeof gameStore }) {
   if (!game) return <p className="loading">Loading…</p>;
 
   const selected = game.items.find((i) => i.id === selectedId);
+  const otherQuality = quality === 'low' ? 'standard' : 'low';
   // A closed wallet falls back to the common fund.
   const buyerId = (game.wallets.find((w) => w.id === buyer) ?? game.wallets[0]!).id;
 
@@ -109,6 +114,7 @@ function Screen({ store }: { store: typeof gameStore }) {
               selectedId={selectedId}
               onSelect={setSelectedId}
               camera={camera3dRef}
+              quality={quality}
             />
           )}
           {has3d && (
@@ -116,6 +122,18 @@ function Screen({ store }: { store: typeof gameStore }) {
               {in3d ? '2D' : '3D'}
             </button>
           )}
+          {in3d && (
+            <button
+              className="quality-toggle"
+              onClick={() => {
+                setQuality(otherQuality);
+                saveQuality(otherQuality);
+              }}
+            >
+              Quality: {QUALITY[quality].name}
+            </button>
+          )}
+          {showFps && <FrameRate />}
         </div>
         {selected && (
           <SelectionBar
