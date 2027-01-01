@@ -1,6 +1,7 @@
 /** A building drawn as SVG, from the same code that draws it on the map. */
 import type { BuildingTemplate } from '@homestead/sim';
-import { PALETTES, drawBuilding, type Pen } from './draw';
+import { PALETTES } from '../scene/colors';
+import { drawBuilding, type Pen } from './draw';
 
 interface Shape {
   d: string;

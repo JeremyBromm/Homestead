@@ -1,15 +1,11 @@
-import {
-  findTemplate,
-  itemBounds,
-  plotSide,
-  type GameState,
-  type PlacedItem,
-} from '@homestead/sim';
+import { plotSide, type GameState } from '@homestead/sim';
 import { Application, extend, useApplication } from '@pixi/react';
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { useCallback, useEffect, useState } from 'react';
 import type { Camera, Size } from './camera';
-import { PALETTES, drawBuilding, drawGround, drawOutline, drawSurvey, type Palette } from './draw';
+import { PALETTES, type Palette } from '../scene/colors';
+import { sceneItems, type SceneItem } from '../scene/model';
+import { drawBuilding, drawGround, drawOutline, drawSurvey } from './draw';
 
 extend({ Container, Graphics, Sprite, Text });
 
@@ -61,16 +57,8 @@ function usePhotoTexture(url: string | null): Texture | null {
   return loaded && loaded.url === url ? loaded.texture : null;
 }
 
-function Building({
-  item,
-  game,
-  palette,
-}: {
-  item: PlacedItem;
-  game: GameState;
-  palette: Palette;
-}) {
-  const template = findTemplate(game, item.templateId);
+function Building({ item, palette }: { item: SceneItem; palette: Palette }) {
+  const { template, centre, rotation } = item;
   const { w, h } = template.footprint;
   const draw = useCallback(
     (g: Graphics) => drawBuilding(g, template, palette),
@@ -79,17 +67,17 @@ function Building({
   return (
     <pixiGraphics
       draw={draw}
-      x={item.x + w / 2}
-      y={item.y + h / 2}
+      x={centre.x}
+      y={centre.y}
       pivot={{ x: w / 2, y: h / 2 }}
-      angle={item.rotation}
+      angle={rotation}
     />
   );
 }
 
 /** The dashed box around the selected item. */
-function Outline({ item, game }: { item: PlacedItem; game: GameState }) {
-  const box = itemBounds(item, findTemplate(game, item.templateId).footprint);
+function Outline({ item }: { item: SceneItem }) {
+  const box = item.bounds;
   const draw = useCallback(
     (g: Graphics) => {
       g.clear();
@@ -101,7 +89,8 @@ function Outline({ item, game }: { item: PlacedItem; game: GameState }) {
 }
 
 export function MapScene({ game, photo, camera, size, selectedId }: MapSceneProps) {
-  const selected = game.items.find((i) => i.id === selectedId);
+  const items = sceneItems(game);
+  const selected = items.find((i) => i.id === selectedId);
   const palette = usePalette();
   const texture = usePhotoTexture(photo);
   const side = plotSide(game.plot.acres);
@@ -136,10 +125,10 @@ export function MapScene({ game, photo, camera, size, selectedId }: MapSceneProp
           resolution={3}
           style={{ fontFamily: 'Nunito', fontWeight: '800', fontSize: 11, fill: '#ffffff' }}
         />
-        {game.items.map((item) => (
-          <Building key={item.id} item={item} game={game} palette={palette} />
+        {items.map((item) => (
+          <Building key={item.id} item={item} palette={palette} />
         ))}
-        {selected && <Outline item={selected} game={game} />}
+        {selected && <Outline item={selected} />}
       </pixiContainer>
     </Application>
   );
