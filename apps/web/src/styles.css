@@ -320,10 +320,11 @@ main {
   display: flex;
   gap: 6px;
 }
+/* Under the photo buttons, clear of the selection bar at the bottom. */
 .view-toggle {
   position: absolute;
   left: 10px;
-  bottom: 10px;
+  top: 62px;
 }
 .view-toggle,
 .map button {

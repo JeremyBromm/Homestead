@@ -1,5 +1,5 @@
 import { Component, Suspense, lazy, type ReactNode } from 'react';
-import type { GameState } from '@homestead/sim';
+import type { View3DProps } from './view3d/View3D';
 
 const View3D = lazy(() => import('./view3d/View3D'));
 
@@ -19,7 +19,7 @@ class Fallback extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
-export function View3DLoader(props: { game: GameState; photo: string | null }) {
+export function View3DLoader(props: View3DProps) {
   return (
     <div className="map view3d">
       <Fallback>
