@@ -1,6 +1,19 @@
 /** Top-down drawings in feet, after the prototype's SVG sprites. */
-import { createRng, type BuildingTemplate } from '@homestead/sim';
-import { TRIM, roofColor, type Palette } from '../scene/colors';
+import type { BuildingTemplate } from '@homestead/sim';
+import { LAND, TRIM, roofColor, type Palette } from '../scene/colors';
+import {
+  CATTLE,
+  HIVES,
+  ORCHARD_TREE_RADIUS,
+  TROUGH,
+  gardenPlants,
+  gardenRows,
+  greenhouseBeds,
+  hens,
+  orchardTrees,
+  solarRows,
+  surroundingTrees,
+} from '../scene/layout';
 
 type Fill = string | number | { color: string | number; alpha?: number };
 interface Stroke {
@@ -29,8 +42,8 @@ const shade = (hex: string, factor = 0.72) => {
 
 function tree(g: Pen, x: number, y: number, r: number) {
   g.circle(x + r * 0.3, y + r * 0.35, r).fill({ color: '#000', alpha: 0.22 });
-  g.circle(x, y, r).fill('#2f6b2c');
-  g.circle(x - r * 0.3, y - r * 0.3, r * 0.55).fill('#4f9440');
+  g.circle(x, y, r).fill(LAND.leaves);
+  g.circle(x - r * 0.3, y - r * 0.3, r * 0.55).fill(LAND.leavesLit);
 }
 
 function dashedLine(g: Pen, x0: number, y0: number, x1: number, y1: number, dash: number) {
@@ -83,75 +96,64 @@ export function drawBuilding(g: Pen, t: BuildingTemplate, palette: Palette) {
       break;
     case 'green':
       g.rect(2, 2, w, h).fill({ color: '#000', alpha: 0.15 });
-      g.rect(0, 0, w, h).fill('#dff1f7').stroke({ color: '#fff', width: 1 });
-      for (let y = 3; y < h - 2; y += 4) {
-        g.rect(3, y, w - 6, 2).fill({ color: '#7fbf5f', alpha: 0.7 });
+      g.rect(0, 0, w, h).fill(LAND.glass).stroke({ color: '#fff', width: 1 });
+      for (const y of greenhouseBeds(h)) {
+        g.rect(3, y, w - 6, 2).fill({ color: LAND.glasshouseCrop, alpha: 0.7 });
       }
       for (let x = 4; x < w; x += 4) g.moveTo(x, 0).lineTo(x, h);
       g.stroke({ color: '#fff', width: 0.6 });
       break;
     case 'garden':
-      g.rect(0, 0, w, h).fill('#8d6e4a').stroke({ color: '#6b4f2e', width: 1 });
-      for (let y = 2; y < h - 2; y += 5) {
-        g.rect(2, y, w - 4, 3).fill('#5a3d24');
-        for (let x = 4; x < w - 3; x += 3) g.circle(x, y + 1.5, 1.3).fill('#6cc04a');
+      g.rect(0, 0, w, h).fill(LAND.soil).stroke({ color: LAND.soilEdge, width: 1 });
+      for (const y of gardenRows(h)) {
+        g.rect(2, y, w - 4, 3).fill(LAND.bed);
+        for (const x of gardenPlants(w)) g.circle(x, y + 1.5, 1.3).fill(LAND.crop);
       }
       break;
     case 'orchard':
       g.rect(0, 0, w, h).fill({ color: palette.field, alpha: 0.7 });
-      for (let y = 8; y < h; y += 15) for (let x = 8; x < w; x += 15) tree(g, x, y, 5);
+      for (const { x, y } of orchardTrees(w, h)) tree(g, x, y, ORCHARD_TREE_RADIUS);
       break;
-    case 'coop': {
-      g.rect(0, 0, w, h).fill('#cdb98a');
-      dashedRect(g, w, h, 2, '#7a6038', 0.8);
-      gable(g, w * 0.4, h * 0.6, '#7a5230', 0.76, 1);
-      const rng = createRng(7);
-      for (let i = 0; i < 9; i++) {
-        g.circle(w * 0.5 + rng.next() * w * 0.45, 2 + rng.next() * (h - 4), 0.9).fill('#fff');
-      }
+    case 'coop':
+      g.rect(0, 0, w, h).fill(LAND.coopYard);
+      dashedRect(g, w, h, 2, LAND.coopFence, 0.8);
+      gable(g, w * 0.4, h * 0.6, LAND.coopRoof, 0.76, 1);
+      for (const { x, y } of hens(w, h)) g.circle(x, y, 0.9).fill(LAND.hen);
       break;
-    }
     case 'bees':
-      for (let i = 0; i < 4; i++) {
-        g.rect(1 + i * 3.8, 3, 3, 4)
-          .fill('#f2d16b')
-          .stroke({ color: '#a07c1c', width: 0.4 });
+      for (const x of HIVES) {
+        g.rect(x, 3, 3, 4).fill(LAND.hive).stroke({ color: LAND.hiveEdge, width: 0.4 });
       }
       dashedRect(g, w, h, 1, '#ffffff', 0.4);
       break;
     case 'cattle':
       g.rect(0, 0, w, h).fill(palette.field);
-      dashedRect(g, w, h, 6, '#7a5a35', 2);
-      g.rect(10, 10, 20, 6).fill('#8fc7e0');
-      (
-        [
-          [80, 70, '#2d2d2d'],
-          [120, 110, '#5a3a28'],
-        ] as const
-      ).forEach(([x, y, hide]) => {
+      dashedRect(g, w, h, 6, LAND.pastureFence, 2);
+      g.rect(TROUGH.x, TROUGH.y, TROUGH.w, TROUGH.h).fill(LAND.trough);
+      for (const { x, y, hide } of CATTLE) {
         g.ellipse(x + 1, y + 1, 7, 3.6).fill({ color: '#000', alpha: 0.25 });
         g.ellipse(x, y, 7, 3.6).fill(hide);
         g.circle(x + 7, y, 2).fill(hide);
-        g.circle(x - 2, y - 1, 1.6).fill('#eee');
-      });
+        g.circle(x - 2, y - 1, 1.6).fill(LAND.cattlePatch);
+      }
       break;
     case 'pond':
-      g.ellipse(w / 2, h / 2, w / 2, h / 2).fill('#4f8fb0');
-      g.ellipse(w / 2, h / 2, w / 2 - 4, h / 2 - 4).fill('#6fb3d6');
-      g.ellipse(w * 0.4, h * 0.38, w * 0.15, h * 0.08).fill({ color: '#a6d8ef', alpha: 0.7 });
+      g.ellipse(w / 2, h / 2, w / 2, h / 2).fill(LAND.pondEdge);
+      g.ellipse(w / 2, h / 2, w / 2 - 4, h / 2 - 4).fill(LAND.water);
+      g.ellipse(w * 0.4, h * 0.38, w * 0.15, h * 0.08).fill({ color: LAND.ripple, alpha: 0.7 });
       break;
     case 'well':
       g.circle(5.6, 5.6, 5).fill({ color: '#000', alpha: 0.25 });
-      g.circle(5, 5, 5).fill('#9e9e9e');
-      g.circle(5, 5, 3).fill('#264653');
-      g.rect(0, 4, 10, 2).fill('#7a5230');
+      g.circle(5, 5, 5).fill(LAND.stone);
+      g.circle(5, 5, 3).fill(LAND.wellWater);
+      g.rect(0, 4, 10, 2).fill(LAND.timber);
       break;
     case 'solar':
-      g.rect(0, 0, w, h).fill('#c8c8c8');
-      for (let y = 1; y < h; y += 6.5) {
+      g.rect(0, 0, w, h).fill(LAND.panelBase);
+      for (const y of solarRows(h)) {
         g.rect(1, y, w - 2, 5)
-          .fill('#1f3c66')
-          .stroke({ color: '#9bb3d6', width: 0.3 });
+          .fill(LAND.panel)
+          .stroke({ color: LAND.panelEdge, width: 0.3 });
       }
       break;
   }
@@ -161,13 +163,7 @@ export function drawBuilding(g: Pen, t: BuildingTemplate, palette: Palette) {
 export function drawGround(g: Pen, side: number, palette: Palette) {
   g.clear();
   g.rect(-side * 3, -side * 3, side * 7, side * 7).fill(palette.outside);
-  const rng = createRng(11);
-  for (let i = 0; i < 70; i++) {
-    const x = -side * 0.6 + rng.next() * side * 2.2;
-    const y = -side * 0.6 + rng.next() * side * 2.2;
-    const r = 6 + rng.next() * 6;
-    if (!(x > -12 && x < side + 12 && y > -12 && y < side + 12)) tree(g, x, y, r);
-  }
+  for (const { x, y, r } of surroundingTrees(side)) tree(g, x, y, r);
   g.rect(0, 0, side, side).fill(palette.grass);
   for (let y = 0; y + 24 <= side; y += 24) {
     for (let x = 0; x + 24 <= side; x += 24) {
