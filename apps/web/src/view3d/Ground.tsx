@@ -2,10 +2,12 @@ import { useThree } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
 import { SRGBColorSpace, Texture, TextureLoader } from 'three';
 import type { Palette } from '../scene/colors';
-import { fencePosts } from '../scene/model';
+import { surroundingTrees } from '../scene/layout';
+import { toWorld } from '../scene/model';
+import { Fence } from './Fence';
+import { Trees } from './Trees';
 
 const FLAT = [-Math.PI / 2, 0, 0] as const;
-const POST = { height: 5, width: 1.4 };
 
 function usePhotoTexture(url: string | null): Texture | null {
   const [loaded, setLoaded] = useState<{ url: string; texture: Texture } | null>(null);
@@ -36,7 +38,10 @@ export function Ground({
   opacity?: number;
 }) {
   const texture = usePhotoTexture(photo);
-  const posts = fencePosts(side);
+  const trees = surroundingTrees(side).map(({ x, y, r }) => {
+    const [wx, , wz] = toWorld({ x, y }, side);
+    return { x: wx, z: wz, r };
+  });
 
   return (
     <>
@@ -54,35 +59,8 @@ export function Ground({
           <meshLambertMaterial map={texture} transparent opacity={opacity} />
         </mesh>
       )}
-      {/* All the posts are one draw call. Keyed, so a new plot size gets a new buffer. */}
-      <instancedMesh
-        key={posts.length}
-        args={[undefined, undefined, posts.length]}
-        ref={(mesh) => {
-          if (!mesh) return;
-          const matrix = mesh.matrix.clone();
-          posts.forEach(([x, z], i) => {
-            mesh.setMatrixAt(i, matrix.makeTranslation(x, POST.height / 2, z));
-          });
-          mesh.instanceMatrix.needsUpdate = true;
-          mesh.computeBoundingSphere();
-        }}
-      >
-        <boxGeometry args={[POST.width, POST.height, POST.width]} />
-        <meshLambertMaterial color="#e8e2d0" />
-      </instancedMesh>
-      {[-1, 1].map((end) => (
-        <group key={end}>
-          <mesh position={[0, POST.height * 0.7, (end * side) / 2]}>
-            <boxGeometry args={[side, 0.8, 0.6]} />
-            <meshLambertMaterial color="#e8e2d0" />
-          </mesh>
-          <mesh position={[(end * side) / 2, POST.height * 0.7, 0]}>
-            <boxGeometry args={[0.6, 0.8, side]} />
-            <meshLambertMaterial color="#e8e2d0" />
-          </mesh>
-        </group>
-      ))}
+      <Fence w={side} d={side} color="#e8e2d0" height={5} />
+      <Trees trees={trees} />
     </>
   );
 }

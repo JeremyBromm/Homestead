@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { BufferAttribute, BufferGeometry, DoubleSide } from 'three';
 import { TRIM, roofColor } from '../scene/colors';
 import { toWorld, yaw, type SceneItem } from '../scene/model';
+import { Box } from './Box';
 import { gable } from './shapes';
 
 /** How each kind looks from the side, in feet. `story` is the height of one floor's walls. */
@@ -19,23 +20,6 @@ type Built = SceneItem & { template: { kind: Kind } };
 
 export const hasBuilding = (item: SceneItem): item is Built => item.template.kind in LOOKS;
 
-function Box({
-  size,
-  at,
-  color,
-}: {
-  size: [number, number, number];
-  at: [number, number, number];
-  color: string;
-}) {
-  return (
-    <mesh position={at}>
-      <boxGeometry args={size} />
-      <meshLambertMaterial color={color} />
-    </mesh>
-  );
-}
-
 function useTriangles(positions: Float32Array) {
   const geometry = useMemo(() => {
     const g = new BufferGeometry();
@@ -47,16 +31,30 @@ function useTriangles(positions: Float32Array) {
   return geometry;
 }
 
-function Roof({ w, d, color, walls }: { w: number; d: number; color: string; walls: string }) {
+export function Roof({
+  w,
+  d,
+  color,
+  walls,
+  opacity = 1,
+}: {
+  w: number;
+  d: number;
+  color: string;
+  walls: string;
+  /** Less than 1 for glass. */
+  opacity?: number;
+}) {
+  const see = opacity < 1 ? { transparent: true, opacity, depthWrite: false } : {};
   const shape = useMemo(() => gable(w, d, d * 0.28, 1), [w, d]);
   return (
     <>
       <mesh geometry={useTriangles(shape.slopes)}>
         {/* Both sides, as the underside shows at the overhang. */}
-        <meshLambertMaterial color={color} side={DoubleSide} />
+        <meshLambertMaterial color={color} side={DoubleSide} {...see} />
       </mesh>
       <mesh geometry={useTriangles(shape.ends)}>
-        <meshLambertMaterial color={walls} />
+        <meshLambertMaterial color={walls} {...see} />
       </mesh>
     </>
   );

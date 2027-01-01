@@ -52,18 +52,25 @@ export const yaw = (rotation: Rotation) => (-rotation * Math.PI) / 180;
 /** Feet between fence posts, at most. */
 const POST_SPACING = 12;
 
-/** Where the 3D view stands the posts, as [x, z] from the middle of the plot. */
-export function fencePosts(side: number): [number, number][] {
-  const spans = Math.ceil(side / POST_SPACING);
-  const half = side / 2;
-  return Array.from({ length: spans }, (_, i) => {
-    const along = -half + (i * side) / spans;
-    // One post on each side, going round, so each corner is counted once.
-    return [
-      [along, -half],
-      [half, along],
-      [-along, half],
-      [-half, -along],
-    ] as [number, number][];
-  }).flat();
+/**
+ * Where the 3D view stands the posts round a `w` × `d` rectangle, as [x, z] from its middle.
+ */
+export function fencePosts(w: number, d = w): [number, number][] {
+  // One edge from corner to corner, leaving out the far one, which starts the next edge.
+  const edge = (length: number) => {
+    const spans = Math.ceil(length / POST_SPACING);
+    return Array.from({ length: spans }, (_, i) => -length / 2 + (i * length) / spans);
+  };
+  const x = w / 2;
+  const z = d / 2;
+  return [
+    ...edge(w).flatMap((along): [number, number][] => [
+      [along, -z],
+      [-along, z],
+    ]),
+    ...edge(d).flatMap((along): [number, number][] => [
+      [x, along],
+      [-x, -along],
+    ]),
+  ];
 }

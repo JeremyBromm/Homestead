@@ -52,6 +52,7 @@ it('switches to 3D and back without changing the game', async () => {
 
 it('stands fence posts all round the plot', () => {
   const posts = fencePosts(48);
+  expect(fencePosts(48, 24)).toHaveLength(12);
   expect(posts).toHaveLength(16);
   expect(new Set(posts.map(String)).size).toBe(16);
   expect(posts.every(([x, z]) => Math.abs(x) === 24 || Math.abs(z) === 24)).toBe(true);
