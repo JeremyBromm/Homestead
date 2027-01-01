@@ -59,6 +59,9 @@ test('selects by tapping in 3D, but not by turning the view', async ({ page }) =
   await page.getByRole('button', { name: '3D' }).click();
   const canvas = page.locator('.view3d canvas');
   await expect(canvas).toBeVisible();
+  // A canvas is 300 by 150 until 3D has sized it to the view.
+  const full = (await page.locator('.view3d').boundingBox())!;
+  await expect.poll(async () => (await canvas.boundingBox())!.height).toBeCloseTo(full.height, 0);
   const box = (await canvas.boundingBox())!;
   const middle = { x: box.width / 2, y: box.height / 2 };
   // Far off in the corner there is only grass.
@@ -74,6 +77,8 @@ test('selects by tapping in 3D, but not by turning the view', async ({ page }) =
   await expect(coop).toBeVisible();
   await canvas.click({ position: away });
   await expect(bar).toHaveCount(0);
+  // Without the selection bar the view grows again, a moment after the bar has gone.
+  await expect.poll(async () => (await canvas.boundingBox())!.height).toBeCloseTo(box.height, 0);
   await canvas.click({ position: middle });
   await expect(coop).toBeVisible();
 
