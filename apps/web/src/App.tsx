@@ -14,6 +14,7 @@ import { MarketPane } from './panes/MarketPane';
 import { MoneyPane } from './panes/MoneyPane';
 import { SelectionBar } from './SelectionBar';
 import { gameStore } from './store';
+import { View3DLoader } from './View3DLoader';
 
 const TABS = {
   build: 'Build',
@@ -37,6 +38,9 @@ function Screen({ store }: { store: typeof gameStore }) {
   const [buyer, setBuyer] = useState<Id>('');
   const [design, setDesign] = useState(NEW_DESIGN);
   const centreRef = useRef<Point | null>(null);
+  // Hidden until it is finished: the button only appears at ?3d.
+  const [has3d] = useState(() => new URLSearchParams(location.search).has('3d'));
+  const [in3d, setIn3d] = useState(false);
 
   useEffect(() => {
     void load();
@@ -77,16 +81,26 @@ function Screen({ store }: { store: typeof gameStore }) {
         onNextMonth={() => dispatch({ type: 'advanceMonth' })}
       />
       <div className="map-area">
-        <MapView
-          game={game}
-          photo={photo}
-          onPhoto={(dataUrl) => void setPhoto(dataUrl)}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-          onMove={(itemId, x, y) => dispatch({ type: 'move', itemId, x, y })}
-          centreRef={centreRef}
-        />
-        {selected && (
+        <div className="views">
+          {/* The 2D map stays put behind 3D, so it comes back where you left it. */}
+          <MapView
+            hidden={in3d}
+            game={game}
+            photo={photo}
+            onPhoto={(dataUrl) => void setPhoto(dataUrl)}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            onMove={(itemId, x, y) => dispatch({ type: 'move', itemId, x, y })}
+            centreRef={centreRef}
+          />
+          {in3d && <View3DLoader game={game} photo={photo} />}
+          {has3d && (
+            <button className="view-toggle" onClick={() => setIn3d(!in3d)}>
+              {in3d ? '2D' : '3D'}
+            </button>
+          )}
+        </div>
+        {selected && !in3d && (
           <SelectionBar
             key={selected.id}
             game={game}

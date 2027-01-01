@@ -36,3 +36,25 @@ export function sceneItems(game: GameState): SceneItem[] {
     };
   });
 }
+
+/** Feet between fence posts, at most. */
+const POST_SPACING = 12;
+
+/**
+ * Where the 3D view stands the posts, as [x, z]. It puts the middle of the plot at the
+ * origin, with x to the east and z to the south, so 2D's top edge is the far one.
+ */
+export function fencePosts(side: number): [number, number][] {
+  const spans = Math.ceil(side / POST_SPACING);
+  const half = side / 2;
+  return Array.from({ length: spans }, (_, i) => {
+    const along = -half + (i * side) / spans;
+    // One post on each side, going round, so each corner is counted once.
+    return [
+      [along, -half],
+      [half, along],
+      [-along, half],
+      [-half, -along],
+    ] as [number, number][];
+  }).flat();
+}
