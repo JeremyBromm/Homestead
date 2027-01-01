@@ -1,6 +1,6 @@
 /** Top-down drawings in feet, after the prototype's SVG sprites. */
 import { createRng, type BuildingTemplate } from '@homestead/sim';
-import { roofColor, type Palette } from '../scene/colors';
+import { TRIM, roofColor, type Palette } from '../scene/colors';
 
 type Fill = string | number | { color: string | number; alpha?: number };
 interface Stroke {
@@ -68,13 +68,13 @@ export function drawBuilding(g: Pen, t: BuildingTemplate, palette: Palette) {
     case 'cabin': {
       gable(g, w, h, roofColor(t.kind, t.design));
       const chimney = Math.max(2, w * 0.06);
-      g.rect(w * 0.7, h * 0.12, chimney, chimney).fill('#6d4c41');
-      if (t.kind === 'house') g.rect(w * 0.15, h, w * 0.7, h * 0.18).fill('#c9b08a');
+      g.rect(w * 0.7, h * 0.12, chimney, chimney).fill(TRIM.chimney);
+      if (t.kind === 'house') g.rect(w * 0.15, h, w * 0.7, h * 0.18).fill(TRIM.porch);
       break;
     }
     case 'barn':
       gable(g, w, h, roofColor(t.kind, t.design));
-      g.rect(w / 2 - 3, h / 2 - 3, 6, 6).fill('#eee');
+      g.rect(w / 2 - 3, h / 2 - 3, 6, 6).fill(TRIM.cupola);
       break;
     case 'shop':
       gable(g, w, h, roofColor(t.kind, t.design), 0.82);

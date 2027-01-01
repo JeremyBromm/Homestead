@@ -5,7 +5,9 @@
 import { OrbitControls } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { plotSide, type GameState } from '@homestead/sim';
+import { sceneItems } from '../scene/model';
 import { usePalette } from '../scene/usePalette';
+import { Building, hasBuilding } from './Building';
 import { Ground } from './Ground';
 
 /** Asks the offline worker to keep the 3D files, now that this player uses them. */
@@ -36,6 +38,11 @@ export default function View3D({ game, photo }: { game: GameState; photo: string
       <ambientLight intensity={2} />
       <directionalLight position={[-1, 2, 1]} intensity={1.5} />
       <Ground side={side} palette={palette} photo={photo} opacity={game.plot.photo?.opacity} />
+      {sceneItems(game)
+        .filter(hasBuilding)
+        .map((item) => (
+          <Building key={item.id} item={item} side={side} />
+        ))}
       {/* One finger turns, two fingers zoom and slide. It stays above the ground. */}
       <OrbitControls
         makeDefault
