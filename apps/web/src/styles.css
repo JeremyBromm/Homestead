@@ -269,6 +269,25 @@ main {
   display: flex;
   flex-direction: column;
 }
+.views {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.view3d {
+  touch-action: none;
+}
+.view3d > div {
+  position: absolute !important;
+  inset: 0;
+}
+.view3d-message {
+  margin: auto;
+  padding: 60px 24px;
+  color: #fff;
+  text-align: center;
+}
 .map {
   flex: 1;
   position: relative;
@@ -301,6 +320,12 @@ main {
   display: flex;
   gap: 6px;
 }
+.view-toggle {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+}
+.view-toggle,
 .map button {
   background: rgba(255, 255, 255, 0.92);
   color: #1f3326;

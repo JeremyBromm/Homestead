@@ -31,6 +31,7 @@ interface Press {
 }
 
 export function MapView({
+  hidden,
   game,
   photo,
   onPhoto,
@@ -39,6 +40,8 @@ export function MapView({
   onMove,
   centreRef,
 }: {
+  /** Kept alive but not drawn, while another view is showing. */
+  hidden?: boolean;
   game: GameState;
   photo: string | null;
   onPhoto: (dataUrl: string | null) => void;
@@ -224,7 +227,7 @@ export function MapView({
   }
 
   return (
-    <div className="map">
+    <div className="map" hidden={hidden}>
       <div
         ref={surface}
         className="map-surface"
@@ -242,6 +245,7 @@ export function MapView({
             camera={camera}
             size={size}
             selectedId={selectedId}
+            paused={hidden}
           />
         )}
       </div>

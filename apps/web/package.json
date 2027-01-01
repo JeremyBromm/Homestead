@@ -16,10 +16,13 @@
     "@fontsource/nunito": "^6.0.1",
     "@homestead/sim": "workspace:*",
     "@pixi/react": "^9.0.1",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "idb-keyval": "^6.3.0",
     "pixi.js": "^8.24.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "three": "^0.188.0",
     "zustand": "^5.1.1"
   },
   "devDependencies": {
@@ -29,6 +32,7 @@
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.4.0",
     "jsdom": "^31.3.0",
     "vite": "^8.4.6",

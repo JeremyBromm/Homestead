@@ -3,8 +3,9 @@ import { Application, extend, useApplication } from '@pixi/react';
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { useCallback, useEffect, useState } from 'react';
 import type { Camera, Size } from './camera';
-import { PALETTES, type Palette } from '../scene/colors';
+import type { Palette } from '../scene/colors';
 import { sceneItems, type SceneItem } from '../scene/model';
+import { usePalette } from '../scene/usePalette';
 import { drawBuilding, drawGround, drawOutline, drawSurvey } from './draw';
 
 extend({ Container, Graphics, Sprite, Text });
@@ -15,6 +16,18 @@ export interface MapSceneProps {
   camera: Camera;
   size: Size;
   selectedId: string | null;
+  paused?: boolean;
+}
+
+/** Stops drawing frames while the map is out of sight. */
+function Pause({ paused }: { paused: boolean }) {
+  const { app, isInitialised } = useApplication();
+  useEffect(() => {
+    if (!isInitialised) return;
+    if (paused) app.ticker.stop();
+    else app.ticker.start();
+  }, [app, isInitialised, paused]);
+  return null;
 }
 
 function Resizer({ size }: { size: Size }) {
@@ -23,17 +36,6 @@ function Resizer({ size }: { size: Size }) {
     if (isInitialised) app.renderer.resize(size.width, size.height);
   }, [app, isInitialised, size]);
   return null;
-}
-
-function usePalette(): Palette {
-  const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
-  useEffect(() => {
-    const query = matchMedia('(prefers-color-scheme: dark)');
-    const change = () => setDark(query.matches);
-    query.addEventListener('change', change);
-    return () => query.removeEventListener('change', change);
-  }, []);
-  return dark ? PALETTES.dark : PALETTES.light;
 }
 
 function usePhotoTexture(url: string | null): Texture | null {
@@ -88,7 +90,7 @@ function Outline({ item }: { item: SceneItem }) {
   return <pixiGraphics draw={draw} x={box.x - 2} y={box.y - 2} />;
 }
 
-export function MapScene({ game, photo, camera, size, selectedId }: MapSceneProps) {
+export function MapScene({ game, photo, camera, size, selectedId, paused }: MapSceneProps) {
   const items = sceneItems(game);
   const selected = items.find((i) => i.id === selectedId);
   const palette = usePalette();
@@ -107,6 +109,7 @@ export function MapScene({ game, photo, camera, size, selectedId }: MapSceneProp
       resolution={window.devicePixelRatio || 1}
     >
       <Resizer size={size} />
+      <Pause paused={!!paused} />
       <pixiContainer x={camera.x} y={camera.y} scale={camera.scale}>
         <pixiGraphics draw={ground} />
         {texture && (
