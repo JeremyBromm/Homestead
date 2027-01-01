@@ -1,12 +1,6 @@
-import {
-  findTemplate,
-  itemBounds,
-  moveItem,
-  plotSide,
-  type GameState,
-  type Id,
-} from '@homestead/sim';
+import { moveItem, plotSide, type GameState, type Id } from '@homestead/sim';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { sceneItems } from '../scene/model';
 import {
   builtArea,
   fitBox,
@@ -81,7 +75,7 @@ export function MapView({
 
   const built = () =>
     builtArea(
-      game.items.map((i) => itemBounds(i, findTemplate(game, i.templateId).footprint)),
+      sceneItems(game).map((i) => i.bounds),
       side,
     );
 

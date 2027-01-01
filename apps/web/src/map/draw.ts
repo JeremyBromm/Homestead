@@ -1,5 +1,6 @@
 /** Top-down drawings in feet, after the prototype's SVG sprites. */
 import { createRng, type BuildingTemplate } from '@homestead/sim';
+import { roofColor, type Palette } from '../scene/colors';
 
 type Fill = string | number | { color: string | number; alpha?: number };
 interface Stroke {
@@ -19,12 +20,6 @@ export interface Pen {
   fill(style: Fill): Pen;
   stroke(style: Stroke): Pen;
 }
-
-export const PALETTES = {
-  light: { grass: '#77b24f', tuft: '#6aa746', field: '#86bd5c', outside: '#5a8f3c' },
-  dark: { grass: '#2f5a2a', tuft: '#28502a', field: '#366532', outside: '#213f22' },
-};
-export type Palette = (typeof PALETTES)['light'];
 
 const shade = (hex: string, factor = 0.72) => {
   const n = parseInt(hex.slice(1), 16);
@@ -67,25 +62,22 @@ function gable(g: Pen, w: number, h: number, roof: string, dim = 0.72, shadow = 
 
 export function drawBuilding(g: Pen, t: BuildingTemplate, palette: Palette) {
   const { w, h } = t.footprint;
-  const roof = t.design?.roofColor;
   g.clear();
   switch (t.kind) {
     case 'house':
     case 'cabin': {
-      gable(g, w, h, roof ?? (t.kind === 'cabin' ? '#8b6a43' : '#9a4a35'));
+      gable(g, w, h, roofColor(t.kind, t.design));
       const chimney = Math.max(2, w * 0.06);
       g.rect(w * 0.7, h * 0.12, chimney, chimney).fill('#6d4c41');
       if (t.kind === 'house') g.rect(w * 0.15, h, w * 0.7, h * 0.18).fill('#c9b08a');
       break;
     }
-    case 'barn': {
-      const color = roof ?? '#b23a2e';
-      gable(g, w, h, color);
+    case 'barn':
+      gable(g, w, h, roofColor(t.kind, t.design));
       g.rect(w / 2 - 3, h / 2 - 3, 6, 6).fill('#eee');
       break;
-    }
     case 'shop':
-      gable(g, w, h, roof ?? '#8d969c', 0.82);
+      gable(g, w, h, roofColor(t.kind, t.design), 0.82);
       for (let x = 2; x < w; x += 2.5) g.moveTo(x, 0).lineTo(x, h);
       g.stroke({ color: '#fff', alpha: 0.18, width: 0.5 });
       break;
