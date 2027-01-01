@@ -32,6 +32,11 @@ test('draws the map and 3D only when something changes', async ({ page }) => {
   await page.getByRole('button', { name: '3D' }).click();
   await expect(page.locator('.view3d canvas')).toBeVisible();
   await settled(page);
+
+  // A new time of day draws a new picture.
+  const before = await settled(page);
+  await page.getByRole('slider', { name: 'Time of day' }).fill('19');
+  await expect.poll(() => frames(page)).toBeGreaterThan(before);
 });
 
 test('draws fewer pixels in 3D at low quality', async ({ page }) => {

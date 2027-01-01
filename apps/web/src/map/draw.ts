@@ -40,10 +40,10 @@ const shade = (hex: string, factor = 0.72) => {
   return (channel(16) << 16) | (channel(8) << 8) | channel(0);
 };
 
-function tree(g: Pen, x: number, y: number, r: number) {
+function tree(g: Pen, x: number, y: number, r: number, palette: Palette) {
   g.circle(x + r * 0.3, y + r * 0.35, r).fill({ color: '#000', alpha: 0.22 });
-  g.circle(x, y, r).fill(LAND.leaves);
-  g.circle(x - r * 0.3, y - r * 0.3, r * 0.55).fill(LAND.leavesLit);
+  g.circle(x, y, r).fill(palette.leaves);
+  g.circle(x - r * 0.3, y - r * 0.3, r * 0.55).fill(palette.leavesLit);
 }
 
 function dashedLine(g: Pen, x0: number, y0: number, x1: number, y1: number, dash: number) {
@@ -107,12 +107,13 @@ export function drawBuilding(g: Pen, t: BuildingTemplate, palette: Palette) {
       g.rect(0, 0, w, h).fill(LAND.soil).stroke({ color: LAND.soilEdge, width: 1 });
       for (const y of gardenRows(h)) {
         g.rect(2, y, w - 4, 3).fill(LAND.bed);
+        if (!palette.crops) continue;
         for (const x of gardenPlants(w)) g.circle(x, y + 1.5, 1.3).fill(LAND.crop);
       }
       break;
     case 'orchard':
       g.rect(0, 0, w, h).fill({ color: palette.field, alpha: 0.7 });
-      for (const { x, y } of orchardTrees(w, h)) tree(g, x, y, ORCHARD_TREE_RADIUS);
+      for (const { x, y } of orchardTrees(w, h)) tree(g, x, y, ORCHARD_TREE_RADIUS, palette);
       break;
     case 'coop':
       g.rect(0, 0, w, h).fill(LAND.coopYard);
@@ -163,7 +164,7 @@ export function drawBuilding(g: Pen, t: BuildingTemplate, palette: Palette) {
 export function drawGround(g: Pen, side: number, palette: Palette) {
   g.clear();
   g.rect(-side * 3, -side * 3, side * 7, side * 7).fill(palette.outside);
-  for (const { x, y, r } of surroundingTrees(side)) tree(g, x, y, r);
+  for (const { x, y, r } of surroundingTrees(side)) tree(g, x, y, r, palette);
   g.rect(0, 0, side, side).fill(palette.grass);
   for (let y = 0; y + 24 <= side; y += 24) {
     for (let x = 0; x + 24 <= side; x += 24) {

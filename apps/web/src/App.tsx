@@ -15,6 +15,8 @@ import { MarketPane } from './panes/MarketPane';
 import { MoneyPane } from './panes/MoneyPane';
 import { lookingAt, startSpot, type Camera3D } from './scene/camera3d';
 import { loadQuality, QUALITY, saveQuality } from './scene/quality';
+import { DEFAULT_HOUR } from './scene/daylight';
+import { TimeSlider } from './TimeSlider';
 import { SelectionBar } from './SelectionBar';
 import { gameStore } from './store';
 import { View3DLoader } from './View3DLoader';
@@ -47,6 +49,8 @@ function Screen({ store }: { store: typeof gameStore }) {
   const [has3d] = useState(() => new URLSearchParams(location.search).has('3d'));
   const [in3d, setIn3d] = useState(false);
   const [quality, setQuality] = useState(loadQuality);
+  // Only how it looks: never part of the game or its save.
+  const [hour, setHour] = useState(DEFAULT_HOUR);
   const [showFps] = useState(() => new URLSearchParams(location.search).has('fps'));
 
   useEffect(() => {
@@ -115,6 +119,7 @@ function Screen({ store }: { store: typeof gameStore }) {
               onSelect={setSelectedId}
               camera={camera3dRef}
               quality={quality}
+              hour={hour}
             />
           )}
           {has3d && (
@@ -133,6 +138,7 @@ function Screen({ store }: { store: typeof gameStore }) {
               Quality: {QUALITY[quality].name}
             </button>
           )}
+          {in3d && <TimeSlider hour={hour} onChange={setHour} />}
           {showFps && <FrameRate />}
         </div>
         {selected && (

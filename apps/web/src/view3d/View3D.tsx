@@ -8,6 +8,7 @@ import type { RefObject } from 'react';
 import type { Camera3D } from '../scene/camera3d';
 import { frameDrawn } from '../scene/frames';
 import { sceneItems } from '../scene/model';
+import { daylight, mix } from '../scene/daylight';
 import { QUALITY, type Quality } from '../scene/quality';
 import { usePalette } from '../scene/usePalette';
 import { Building, hasBuilding } from './Building';
@@ -34,13 +35,16 @@ export interface View3DProps {
   /** Where the camera was left, and where it is now. */
   camera: RefObject<Camera3D | null>;
   quality: Quality;
+  /** The time of day to light it for, such as 14.5 for half past two. */
+  hour: number;
 }
 
 export default function View3D(props: View3DProps) {
-  const { game, photo, selectedId, onSelect, camera, quality } = props;
+  const { game, photo, selectedId, onSelect, camera, quality, hour } = props;
   const { dpr, antialias, windows } = QUALITY[quality];
   const side = plotSide(game.plot.acres);
-  const palette = usePalette();
+  const palette = usePalette(game.month);
+  const light = daylight(hour);
   const items = sceneItems(game);
   const selected = items.find((i) => i.id === selectedId);
 
@@ -56,9 +60,9 @@ export default function View3D(props: View3DProps) {
       camera={{ fov: 45, near: 1, far: side * 20 }}
       onCreated={keepForOffline}
     >
-      <color attach="background" args={[palette.outside]} />
-      <ambientLight intensity={2} />
-      <directionalLight position={[-1, 2, 1]} intensity={1.5} />
+      <color attach="background" args={[mix(palette.outside, light.sky, light.skyAmount)]} />
+      <ambientLight color={light.ambientColor} intensity={light.ambient} />
+      <directionalLight position={light.sun} color={light.sunColor} intensity={light.sunlight} />
       <Ground side={side} palette={palette} photo={photo} opacity={game.plot.photo?.opacity} />
       {items.map((item) => (
         // Tagged, so a tap on any part of it selects it.

@@ -83,7 +83,7 @@ function Outline({ item }: { item: SceneItem }) {
 export function MapScene({ game, photo, camera, size, selectedId, paused }: MapSceneProps) {
   const items = sceneItems(game);
   const selected = items.find((i) => i.id === selectedId);
-  const palette = usePalette();
+  const palette = usePalette(game.month);
   const texture = usePhotoTexture(photo);
   const side = plotSide(game.plot.acres);
   const ground = useCallback((g: Graphics) => drawGround(g, side, palette), [side, palette]);

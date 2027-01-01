@@ -100,7 +100,7 @@ const FEATURES: Record<Kind, (props: Props) => ReactNode> = {
   },
 
   garden: (props) => {
-    const { w, d } = props;
+    const { w, d, palette } = props;
     const at = place(props);
     const rows = gardenRows(d);
     return (
@@ -110,7 +110,7 @@ const FEATURES: Record<Kind, (props: Props) => ReactNode> = {
           <Box key={y} size={[w - 4, 1, 3]} at={at(w / 2, y + 1.5, 0.5)} color={LAND.bed} />
         ))}
         <Instances
-          places={rows.flatMap((y) =>
+          places={(palette.crops ? rows : []).flatMap((y) =>
             gardenPlants(w).map((x) => ({ at: at(x, y + 1.5, 1.8), size: 1.2 })),
           )}
         >
@@ -127,6 +127,7 @@ const FEATURES: Record<Kind, (props: Props) => ReactNode> = {
       <>
         <Patch w={w} d={d} color={palette.field} />
         <Trees
+          leaves={palette.leaves}
           trees={orchardTrees(w, d).map(({ x, y }) => ({
             x: x - w / 2,
             z: y - d / 2,

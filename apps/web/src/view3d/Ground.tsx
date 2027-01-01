@@ -60,7 +60,7 @@ export function Ground({
         </mesh>
       )}
       <Fence w={side} d={side} color="#e8e2d0" height={5} />
-      <Trees trees={trees} />
+      <Trees trees={trees} leaves={palette.leaves} />
     </>
   );
 }
