@@ -20,6 +20,7 @@ vi.mock('../src/view3d/View3D', () => ({
 afterEach(() => {
   cleanup();
   history.replaceState(null, '', '/');
+  localStorage.clear();
 });
 
 const memory = () => {
@@ -101,6 +102,28 @@ it('keeps the 3D camera while 2D is showing', async () => {
   fireEvent.click(screen.getByRole('button', { name: '2D' }));
   await switchTo3d();
   expect(given.props!.camera.current).toBe(left);
+});
+
+it('remembers the 3D quality on this device', async () => {
+  await open('/?3d');
+  expect(screen.queryByRole('button', { name: /^quality/i })).toBeNull();
+  await switchTo3d();
+  expect(given.props!.quality).toBe('standard');
+  fireEvent.click(screen.getByRole('button', { name: 'Quality: Standard' }));
+  expect(given.props!.quality).toBe('low');
+
+  cleanup();
+  await open('/?3d');
+  await switchTo3d();
+  expect(given.props!.quality).toBe('low');
+});
+
+it('shows the frame rate only when asked to', async () => {
+  await open('/');
+  expect(screen.queryByRole('status', { name: 'Frame rate' })).toBeNull();
+  cleanup();
+  await open('/?fps');
+  expect(screen.getByRole('status', { name: 'Frame rate' }).textContent).toMatch(/frames/);
 });
 
 it('stands fence posts all round the plot', () => {

@@ -2,11 +2,13 @@
  * The plot in 3D. Everything here, with three.js, is downloaded only when 3D is first
  * opened, so nothing outside this folder may import from it except through `lazy`.
  */
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { plotSide, type GameState, type Id } from '@homestead/sim';
 import type { RefObject } from 'react';
 import type { Camera3D } from '../scene/camera3d';
+import { frameDrawn } from '../scene/frames';
 import { sceneItems } from '../scene/model';
+import { QUALITY, type Quality } from '../scene/quality';
 import { usePalette } from '../scene/usePalette';
 import { Building, hasBuilding } from './Building';
 import { Controls } from './Controls';
@@ -19,6 +21,11 @@ function keepForOffline() {
   void navigator.serviceWorker?.ready.then((r) => r.active?.postMessage('keep-3d'));
 }
 
+function CountFrames() {
+  useFrame(() => frameDrawn());
+  return null;
+}
+
 export interface View3DProps {
   game: GameState;
   photo: string | null;
@@ -26,9 +33,12 @@ export interface View3DProps {
   onSelect: (id: Id | null) => void;
   /** Where the camera was left, and where it is now. */
   camera: RefObject<Camera3D | null>;
+  quality: Quality;
 }
 
-export default function View3D({ game, photo, selectedId, onSelect, camera }: View3DProps) {
+export default function View3D(props: View3DProps) {
+  const { game, photo, selectedId, onSelect, camera, quality } = props;
+  const { dpr, antialias, windows } = QUALITY[quality];
   const side = plotSide(game.plot.acres);
   const palette = usePalette();
   const items = sceneItems(game);
@@ -37,9 +47,12 @@ export default function View3D({ game, photo, selectedId, onSelect, camera }: Vi
   return (
     // `flat` keeps colours the same as on the 2D map. Frames are drawn only on a change.
     <Canvas
+      // Edge smoothing is fixed when the canvas is made, so a change of quality makes a new one.
+      key={quality}
       flat
       frameloop="demand"
-      dpr={[1, 2]}
+      dpr={dpr}
+      gl={{ antialias }}
       camera={{ fov: 45, near: 1, far: side * 20 }}
       onCreated={keepForOffline}
     >
@@ -51,7 +64,7 @@ export default function View3D({ game, photo, selectedId, onSelect, camera }: Vi
         // Tagged, so a tap on any part of it selects it.
         <group key={item.id} userData={{ itemId: item.id }}>
           {hasBuilding(item) ? (
-            <Building item={item} side={side} />
+            <Building item={item} side={side} windows={windows} />
           ) : (
             <Feature item={item} side={side} palette={palette} />
           )}
@@ -60,6 +73,7 @@ export default function View3D({ game, photo, selectedId, onSelect, camera }: Vi
       {selected && <Outline item={selected} side={side} />}
       <Controls game={game} saved={camera} />
       <TapToSelect game={game} onSelect={onSelect} />
+      <CountFrames />
     </Canvas>
   );
 }

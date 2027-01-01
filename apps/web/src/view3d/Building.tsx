@@ -83,7 +83,7 @@ function Windows({ w, d, story, stories }: Record<'w' | 'd' | 'story' | 'stories
 }
 
 /** A building, drawn around the middle of its footprint and then turned into place. */
-export function Building({ item, side }: { item: Built; side: number }) {
+export function Building({ item, side, windows }: { item: Built; side: number; windows: boolean }) {
   const { template, centre, rotation } = item;
   const { kind, design } = template;
   const { w, h: d } = template.footprint;
@@ -106,7 +106,7 @@ export function Building({ item, side }: { item: Built; side: number }) {
         at={[0, look.door.h / 2, d / 2]}
         color={DOOR}
       />
-      {home && <Windows w={w} d={d} story={look.story} stories={stories} />}
+      {home && windows && <Windows w={w} d={d} story={look.story} stories={stories} />}
       {home && (
         // Where the 2D map draws it, tall enough to clear the ridge.
         <Box

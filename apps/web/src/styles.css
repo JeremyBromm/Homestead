@@ -326,7 +326,25 @@ main {
   left: 10px;
   top: 62px;
 }
+/* In the far corner, clear of what is being looked at. */
+.quality-toggle {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+}
+.frame-rate {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
 .view-toggle,
+.quality-toggle,
 .map button {
   background: rgba(255, 255, 255, 0.92);
   color: #1f3326;
