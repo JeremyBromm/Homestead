@@ -3,21 +3,28 @@ import { expect, test, type Page } from '@playwright/test';
 /** Text that only three.js's own code contains. */
 const THREE = 'THREE.WebGLRenderer';
 
-/** The files kept for offline use that contain three.js. */
+/**
+ * The scripts kept for offline use that contain three.js. Read all at once: the 2D map
+ * redraws every frame, and without a graphics card each wait in the page is slow.
+ */
 const cached3d = (page: Page) =>
   page.evaluate(async (marker) => {
-    const found: string[] = [];
-    for (const name of await caches.keys()) {
-      const cache = await caches.open(name);
-      for (const request of await cache.keys()) {
-        const text = await (await cache.match(request))!.text();
-        if (text.includes(marker)) found.push(request.url);
-      }
-    }
-    return found;
+    const stores = await Promise.all((await caches.keys()).map((name) => caches.open(name)));
+    const found = await Promise.all(
+      stores.map(async (cache) => {
+        const scripts = (await cache.keys()).filter((r) => r.url.endsWith('.js'));
+        const texts = await Promise.all(scripts.map(async (r) => (await cache.match(r))!.text()));
+        return scripts.filter((_, i) => texts[i]!.includes(marker)).map((r) => r.url);
+      }),
+    );
+    return found.flat();
   }, THREE);
 
+// Without a graphics card, as on the CI machine, every pixel is drawn by the processor.
+test.use({ deviceScaleFactor: 1 });
+
 test('downloads 3D only when opened, then keeps it for offline', async ({ page, context }) => {
+  test.slow();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
