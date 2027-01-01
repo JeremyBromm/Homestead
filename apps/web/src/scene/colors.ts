@@ -1,11 +1,103 @@
 /** Colours the 2D map and the 3D view share. */
 import type { BuildingTemplate } from '@homestead/sim';
 
-export const PALETTES = {
-  light: { grass: '#77b24f', tuft: '#6aa746', field: '#86bd5c', outside: '#5a8f3c' },
-  dark: { grass: '#2f5a2a', tuft: '#28502a', field: '#366532', outside: '#213f22' },
+export type Season = 'spring' | 'summer' | 'fall' | 'winter';
+
+/** The season of a game month. Month 0 is a January. */
+export const seasonOf = (month: number): Season =>
+  (['winter', 'spring', 'summer', 'fall'] as const)[Math.floor(((month + 1) % 12) / 3)]!;
+
+/** What changes on the land with the season and the device's light or dark setting. */
+export interface Palette {
+  grass: string;
+  tuft: string;
+  field: string;
+  outside: string;
+  leaves: string;
+  leavesLit: string;
+  /** Whether there is anything growing in the garden beds. */
+  crops: boolean;
+}
+
+// Winter grass stays fairly dark, so the white survey lines still show on it.
+export const PALETTES: Record<'light' | 'dark', Record<Season, Palette>> = {
+  light: {
+    spring: {
+      grass: '#83c254',
+      tuft: '#72b548',
+      field: '#94cc63',
+      outside: '#639c40',
+      leaves: '#4b8f35',
+      leavesLit: '#86c25a',
+      crops: true,
+    },
+    summer: {
+      grass: '#77b24f',
+      tuft: '#6aa746',
+      field: '#86bd5c',
+      outside: '#5a8f3c',
+      leaves: '#2f6b2c',
+      leavesLit: '#4f9440',
+      crops: true,
+    },
+    fall: {
+      grass: '#a3a14e',
+      tuft: '#938f42',
+      field: '#b2ab59',
+      outside: '#7f7c39',
+      leaves: '#b4561f',
+      leavesLit: '#dc9a2c',
+      crops: true,
+    },
+    winter: {
+      grass: '#a9b8ad',
+      tuft: '#97a79b',
+      field: '#b7c4bb',
+      outside: '#8b9a90',
+      leaves: '#5f7268',
+      leavesLit: '#dfe8e4',
+      crops: false,
+    },
+  },
+  dark: {
+    spring: {
+      grass: '#356630',
+      tuft: '#2d5b2c',
+      field: '#3d7238',
+      outside: '#264825',
+      leaves: '#3a6e2b',
+      leavesLit: '#5d9242',
+      crops: true,
+    },
+    summer: {
+      grass: '#2f5a2a',
+      tuft: '#28502a',
+      field: '#366532',
+      outside: '#213f22',
+      leaves: '#2f6b2c',
+      leavesLit: '#4f9440',
+      crops: true,
+    },
+    fall: {
+      grass: '#585628',
+      tuft: '#4c4a22',
+      field: '#63602e',
+      outside: '#3e3c1d',
+      leaves: '#8a4219',
+      leavesLit: '#a87420',
+      crops: true,
+    },
+    winter: {
+      grass: '#56655c',
+      tuft: '#4a5850',
+      field: '#617067',
+      outside: '#3c4841',
+      leaves: '#43524a',
+      leavesLit: '#9aaaa2',
+      crops: false,
+    },
+  },
 };
-export type Palette = (typeof PALETTES)['light'];
 
 /** The frame round the selected item in 3D. */
 export const SELECTED = '#fff3a0';
@@ -16,8 +108,6 @@ export const TRIM = { porch: '#c9b08a', chimney: '#6d4c41', cupola: '#eeeeee' };
 /** Colours of the things on the land. */
 export const LAND = {
   trunk: '#6b4a2e',
-  leaves: '#2f6b2c',
-  leavesLit: '#4f9440',
   soil: '#8d6e4a',
   soilEdge: '#6b4f2e',
   bed: '#5a3d24',

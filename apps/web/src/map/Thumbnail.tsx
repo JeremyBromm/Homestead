@@ -54,7 +54,7 @@ export function svgShapes(template: BuildingTemplate): Shape[] {
       return pen;
     },
   };
-  drawBuilding(pen, template, PALETTES.light);
+  drawBuilding(pen, template, PALETTES.light.summer);
   return shapes;
 }
 

@@ -126,6 +126,25 @@ it('shows the frame rate only when asked to', async () => {
   expect(screen.getByRole('status', { name: 'Frame rate' }).textContent).toMatch(/frames/);
 });
 
+it('keeps the time of day out of the game', async () => {
+  const store = await open('/?3d');
+  expect(screen.queryByRole('slider', { name: /time of day/i })).toBeNull();
+  await switchTo3d();
+  const before = store.getState().game;
+  expect(given.props!.hour).toBe(14);
+  fireEvent.change(screen.getByRole('slider', { name: /time of day/i }), {
+    target: { value: '18.5' },
+  });
+  expect(given.props!.hour).toBe(18.5);
+  expect(screen.getByText('6:30 pm')).toBeTruthy();
+  expect(store.getState().game).toBe(before);
+
+  // It is still that time after a look at the map.
+  fireEvent.click(screen.getByRole('button', { name: '2D' }));
+  await switchTo3d();
+  expect(given.props!.hour).toBe(18.5);
+});
+
 it('stands fence posts all round the plot', () => {
   const posts = fencePosts(48);
   expect(fencePosts(48, 24)).toHaveLength(12);

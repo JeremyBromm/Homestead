@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { PALETTES, type Palette } from './colors';
+import { PALETTES, seasonOf, type Palette } from './colors';
 
-/** The ground colours that match the device's light or dark setting. */
-export function usePalette(): Palette {
+/** The colours for a game month, to match the device's light or dark setting. */
+export function usePalette(month: number): Palette {
   const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
   useEffect(() => {
     const query = matchMedia('(prefers-color-scheme: dark)');
@@ -10,5 +10,5 @@ export function usePalette(): Palette {
     query.addEventListener('change', change);
     return () => query.removeEventListener('change', change);
   }, []);
-  return dark ? PALETTES.dark : PALETTES.light;
+  return PALETTES[dark ? 'dark' : 'light'][seasonOf(month)];
 }
