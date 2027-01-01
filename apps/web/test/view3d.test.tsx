@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { createGameStore } from '../src/store';
 import { fencePosts } from '../src/scene/model';
+import type { Preview3DProps } from '../src/view3d/Preview3D';
 import type { View3DProps } from '../src/view3d/View3D';
 
 // jsdom has no WebGL: the real views are covered by the browser tests.
@@ -15,6 +16,11 @@ vi.mock('../src/view3d/View3D', () => ({
     given.props = props;
     return <p>the 3D view</p>;
   },
+  Preview3D: ({ template }: Preview3DProps) => (
+    <p>
+      3D preview: {template.footprint.w} by {template.footprint.h}
+    </p>
+  ),
 }));
 
 afterEach(() => {
@@ -143,6 +149,26 @@ it('keeps the time of day out of the game', async () => {
   fireEvent.click(screen.getByRole('button', { name: '2D' }));
   await switchTo3d();
   expect(given.props!.hour).toBe(18.5);
+});
+
+it('shows a design in 3D before it is added', async () => {
+  const store = await open('/?3d');
+  const before = store.getState().game;
+  fireEvent.click(screen.getByRole('tab', { name: 'Design' }));
+  fireEvent.change(screen.getByLabelText('Width (ft)'), { target: { value: '60' } });
+  fireEvent.click(screen.getByRole('button', { name: 'See in 3D' }));
+  expect(await screen.findByText('3D preview: 60 by 32')).toBeTruthy();
+  expect(screen.getByRole('dialog', { name: 'Our dream home' })).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(store.getState().game).toBe(before);
+});
+
+it('has no 3D preview unless asked for', async () => {
+  await open('/');
+  fireEvent.click(screen.getByRole('tab', { name: 'Design' }));
+  expect(screen.queryByRole('button', { name: 'See in 3D' })).toBeNull();
 });
 
 it('stands fence posts all round the plot', () => {

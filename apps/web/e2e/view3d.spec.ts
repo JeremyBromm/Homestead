@@ -89,3 +89,24 @@ test('selects by tapping in 3D, but not by turning the view', async ({ page }) =
   await page.mouse.up();
   await expect(coop).toBeVisible();
 });
+
+test('shows a design in 3D', async ({ page }) => {
+  test.slow();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto('/?3d');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.getByRole('tab', { name: 'Design' }).click();
+  await page.getByRole('button', { name: 'See in 3D' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Our dream home' });
+  const canvas = dialog.locator('canvas');
+  // A canvas is 300 by 150 until 3D has sized it to the dialog.
+  await expect.poll(async () => (await canvas.boundingBox())?.height ?? 0).toBeGreaterThan(200);
+  // Opening the preview is enough to keep 3D for offline.
+  await expect.poll(() => cached3d(page)).not.toEqual([]);
+
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

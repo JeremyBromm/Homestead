@@ -20,6 +20,16 @@ type Built = SceneItem & { template: { kind: Kind } };
 
 export const hasBuilding = (item: SceneItem): item is Built => item.template.kind in LOOKS;
 
+/** How far a building reaches from the middle of its footprint, and how high, in feet. */
+export function buildingSize({ kind, design, footprint }: Built['template']) {
+  const { w, h: d } = footprint;
+  const walls = LOOKS[kind].story * (design?.stories ?? 1);
+  // The ridge, and the chimney or cupola that stands a little above it.
+  const height = walls + d * 0.28 + 4;
+  // A house's porch sticks out past the front wall.
+  return { reach: Math.hypot(w / 2, d * (kind === 'house' ? 0.68 : 0.5)), height };
+}
+
 function useTriangles(positions: Float32Array) {
   const geometry = useMemo(() => {
     const g = new BufferGeometry();
