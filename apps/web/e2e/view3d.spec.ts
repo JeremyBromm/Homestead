@@ -52,3 +52,35 @@ test('downloads 3D only when opened, then keeps it for offline', async ({ page, 
   await expect(page.locator('.map canvas')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('selects by tapping in 3D, but not by turning the view', async ({ page }) => {
+  test.slow();
+  await page.goto('/?3d');
+  await page.getByRole('button', { name: '3D' }).click();
+  const canvas = page.locator('.view3d canvas');
+  await expect(canvas).toBeVisible();
+  const box = (await canvas.boundingBox())!;
+  const middle = { x: box.width / 2, y: box.height / 2 };
+  // Far off in the corner there is only grass.
+  const away = { x: box.width - 12, y: 12 };
+  const bar = page.getByRole('group', { name: /^Selected:/ });
+  const coop = page.getByRole('group', { name: 'Selected: Coop, 15 hens' });
+
+  // A new item lands in the middle of the view, already selected.
+  await page
+    .getByRole('button', { name: /coop, 15 hens/i })
+    .first()
+    .click();
+  await expect(coop).toBeVisible();
+  await canvas.click({ position: away });
+  await expect(bar).toHaveCount(0);
+  await canvas.click({ position: middle });
+  await expect(coop).toBeVisible();
+
+  // Dragging from empty ground turns the view and leaves the selection alone.
+  await page.mouse.move(box.x + away.x, box.y + away.y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + away.x - 60, box.y + away.y + 10, { steps: 4 });
+  await page.mouse.up();
+  await expect(coop).toBeVisible();
+});

@@ -11,12 +11,10 @@ import {
   type Point,
   type Size,
 } from './camera';
-import { hitTest } from './hit';
+import { hitTest, SLOP } from './hit';
 import { MapScene } from './MapScene';
 import { shrinkPhoto } from './photo';
 
-/** Movement under this many pixels is still a tap. */
-const SLOP = 8;
 export const LONG_PRESS_MS = 450;
 
 /** What the finger that is down is doing. */
@@ -87,7 +85,9 @@ export function MapView({
     if (!element || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry!.contentRect;
-      if (width && height) setSize({ width, height });
+      if (!width || !height) return;
+      // Coming back from 3D reports the same size, which must not refit the map.
+      setSize((s) => (s?.width === width && s.height === height ? s : { width, height }));
     });
     observer.observe(element);
     return () => observer.disconnect();

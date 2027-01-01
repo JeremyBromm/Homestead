@@ -2,6 +2,9 @@ import type { GameState, Id } from '@homestead/sim';
 import { sceneItems } from '../scene/model';
 import type { Point } from './camera';
 
+/** Movement under this many pixels is still a tap. */
+export const SLOP = 8;
+
 /** Smallest touch target, in screen pixels. */
 const TOUCH = 44;
 

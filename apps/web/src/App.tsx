@@ -12,6 +12,7 @@ import { FamilyPane } from './panes/FamilyPane';
 import { LogPane } from './panes/LogPane';
 import { MarketPane } from './panes/MarketPane';
 import { MoneyPane } from './panes/MoneyPane';
+import { lookingAt, startSpot, type Camera3D } from './scene/camera3d';
 import { SelectionBar } from './SelectionBar';
 import { gameStore } from './store';
 import { View3DLoader } from './View3DLoader';
@@ -37,7 +38,9 @@ function Screen({ store }: { store: typeof gameStore }) {
   const [selectedId, setSelectedId] = useState<Id | null>(null);
   const [buyer, setBuyer] = useState<Id>('');
   const [design, setDesign] = useState(NEW_DESIGN);
+  // The middle of the 2D map, and where the 3D camera is. Each view keeps its own.
   const centreRef = useRef<Point | null>(null);
+  const camera3dRef = useRef<Camera3D | null>(null);
   // Hidden until it is finished: the button only appears at ?3d.
   const [has3d] = useState(() => new URLSearchParams(location.search).has('3d'));
   const [in3d, setIn3d] = useState(false);
@@ -62,8 +65,14 @@ function Screen({ store }: { store: typeof gameStore }) {
     // The store's copy, so a design added a moment ago is found.
     const current = store.getState().game!;
     const { w, h } = findTemplate(current, templateId).footprint;
-    const middle = plotSide(current.plot.acres) / 2;
-    const centre = centreRef.current ?? { x: middle, y: middle };
+    const side = plotSide(current.plot.acres);
+    // The middle of whichever view is showing. 3D may still be loading.
+    const seen = in3d
+      ? camera3dRef.current
+        ? lookingAt(camera3dRef.current, side)
+        : startSpot(current)
+      : centreRef.current;
+    const centre = seen ?? { x: side / 2, y: side / 2 };
     const events = dispatch({
       type: 'place',
       templateId,
@@ -93,14 +102,22 @@ function Screen({ store }: { store: typeof gameStore }) {
             onMove={(itemId, x, y) => dispatch({ type: 'move', itemId, x, y })}
             centreRef={centreRef}
           />
-          {in3d && <View3DLoader game={game} photo={photo} />}
+          {in3d && (
+            <View3DLoader
+              game={game}
+              photo={photo}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              camera={camera3dRef}
+            />
+          )}
           {has3d && (
             <button className="view-toggle" onClick={() => setIn3d(!in3d)}>
               {in3d ? '2D' : '3D'}
             </button>
           )}
         </div>
-        {selected && !in3d && (
+        {selected && (
           <SelectionBar
             key={selected.id}
             game={game}

@@ -7,6 +7,9 @@ export const PALETTES = {
 };
 export type Palette = (typeof PALETTES)['light'];
 
+/** The frame round the selected item in 3D. */
+export const SELECTED = '#fff3a0';
+
 /** Details that both views draw. */
 export const TRIM = { porch: '#c9b08a', chimney: '#6d4c41', cupola: '#eeeeee' };
 
