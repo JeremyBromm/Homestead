@@ -5,6 +5,7 @@
   "packageManager": "pnpm@12.31.0",
   "scripts": {
     "dev": "pnpm --filter @homestead/web dev",
+    "dev:api": "pnpm --filter @homestead/api dev",
     "build": "turbo run build",
     "test": "turbo run test",
     "lint": "eslint . && turbo run typecheck",

@@ -33,8 +33,9 @@ Read `docs/GAME_DESIGN.md` before making design decisions. `prototype/index.html
 
 ## Commands (fill in as they're created)
 
-- `pnpm dev`: run the web app (the api arrives in Phase 3)
-- `pnpm build`: production build of the web app
+- `pnpm dev`: run the web app
+- `pnpm dev:api`: build and run the API on http://localhost:3000 (`/health` to check it)
+- `pnpm build`: production build of the web app and the API
 - `pnpm test`: all tests except the browser ones
 - `pnpm e2e`: build the app and run the Playwright smoke test (uses the installed Edge)
 - `pnpm lint`: lint and type-check
