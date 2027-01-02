@@ -14,6 +14,7 @@ model User {
   email     String
   createdAt DateTime    @default(now())
   games     SavedGame[]
+  sessions  Session[]
 }
 
 model SavedGame {
@@ -27,6 +28,16 @@ model SavedGame {
   revision  Int      @default(1)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Session {
+  // A hash of the cookie's token, so a copy of this table can't be used to sign in.
+  tokenHash String   @id
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
 
   @@index([userId])
 }

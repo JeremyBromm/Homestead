@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- For trying sign-in while developing. Only `pnpm dev` serves it; the build leaves it out. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign-in test</title>
+  </head>
+  <body>
+    <h1>Sign-in test</h1>
+    <div id="button"></div>
+    <p><button id="out">Sign out</button></p>
+    <pre id="status"></pre>
+    <script src="https://accounts.google.com/gsi/client"></script>
+    <script type="module">
+      const api = 'http://localhost:3000';
+      const call = (path, options) => fetch(api + path, { credentials: 'include', ...options });
+      const show = (text) => (document.querySelector('#status').textContent = text);
+
+      async function refresh() {
+        const response = await call('/auth/me');
+        show(response.ok ? `Signed in as ${(await response.json()).email}` : 'Signed out');
+      }
+
+      try {
+        const { googleClientId } = await (await call('/auth/config')).json();
+        if (!googleClientId) throw new Error('GOOGLE_CLIENT_ID is not set in apps/api/.env');
+        google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: async ({ credential }) => {
+            await call('/auth/google', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ credential }),
+            });
+            await refresh();
+          },
+        });
+        google.accounts.id.renderButton(document.querySelector('#button'), { size: 'large' });
+        document.querySelector('#out').onclick = async () => {
+          await call('/auth/sign-out', { method: 'POST' });
+          await refresh();
+        };
+        await refresh();
+      } catch (error) {
+        show(`Couldn't start: ${error.message}. Is pnpm dev:api running?`);
+      }
+    </script>
+  </body>
+</html>

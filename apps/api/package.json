@@ -20,11 +20,13 @@
     "@nestjs/platform-express": "^12.8.0",
     "@prisma/adapter-pg": "~7.10.1",
     "@prisma/client": "~7.10.1",
+    "google-auth-library": "^11.4.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
     "@nestjs/testing": "^12.8.0",
+    "@types/express": "^5.0.6",
     "@types/node": "^24.19.5",
     "prisma": "~7.10.1",
     "vite": "^8.4.6",
