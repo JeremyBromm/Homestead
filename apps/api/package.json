@@ -1,0 +1,27 @@
+{
+  "name": "@homestead/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite build && node dist/main.js",
+    "build": "vite build",
+    "start": "node dist/main.js",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@homestead/sim": "workspace:*",
+    "@nestjs/common": "^12.8.0",
+    "@nestjs/core": "^12.8.0",
+    "@nestjs/platform-express": "^12.8.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "^12.8.0",
+    "@types/node": "^24.19.5",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
