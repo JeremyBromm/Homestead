@@ -46,13 +46,8 @@ const open = async (url: string) => {
   return store;
 };
 
-it('has no 3D button unless asked for', async () => {
-  await open('/');
-  expect(screen.queryByRole('button', { name: '3D' })).toBeNull();
-});
-
 it('switches to 3D and back without changing the game', async () => {
-  const store = await open('/?3d');
+  const store = await open('/');
   const before = store.getState().game;
   const map = screen.getByRole('img', { name: /^map of/i });
 
@@ -72,7 +67,7 @@ const switchTo3d = async () => {
 };
 
 it('offers the selection bar for what is tapped in 3D', async () => {
-  const store = await open('/?3d');
+  const store = await open('/');
   await switchTo3d();
   const item = store.getState().game!.items[0]!;
   act(() => given.props!.onSelect(item.id));
@@ -81,7 +76,7 @@ it('offers the selection bar for what is tapped in 3D', async () => {
 });
 
 it('builds in the middle of what 3D is looking at', async () => {
-  const store = await open('/?3d');
+  const store = await open('/');
   await switchTo3d();
   const side = plotSide(store.getState().game!.plot.acres);
   // Looking at 100 ft east and 150 ft south of the top-left corner.
@@ -98,7 +93,7 @@ it('builds in the middle of what 3D is looking at', async () => {
 });
 
 it('keeps the 3D camera while 2D is showing', async () => {
-  await open('/?3d');
+  await open('/');
   await switchTo3d();
   const left = {
     position: [1, 2, 3],
@@ -111,7 +106,7 @@ it('keeps the 3D camera while 2D is showing', async () => {
 });
 
 it('remembers the 3D quality on this device', async () => {
-  await open('/?3d');
+  await open('/');
   expect(screen.queryByRole('button', { name: /^quality/i })).toBeNull();
   await switchTo3d();
   expect(given.props!.quality).toBe('standard');
@@ -119,7 +114,7 @@ it('remembers the 3D quality on this device', async () => {
   expect(given.props!.quality).toBe('low');
 
   cleanup();
-  await open('/?3d');
+  await open('/');
   await switchTo3d();
   expect(given.props!.quality).toBe('low');
 });
@@ -133,7 +128,7 @@ it('shows the frame rate only when asked to', async () => {
 });
 
 it('keeps the time of day out of the game', async () => {
-  const store = await open('/?3d');
+  const store = await open('/');
   expect(screen.queryByRole('slider', { name: /time of day/i })).toBeNull();
   await switchTo3d();
   const before = store.getState().game;
@@ -152,7 +147,7 @@ it('keeps the time of day out of the game', async () => {
 });
 
 it('shows a design in 3D before it is added', async () => {
-  const store = await open('/?3d');
+  const store = await open('/');
   const before = store.getState().game;
   fireEvent.click(screen.getByRole('tab', { name: 'Design' }));
   fireEvent.change(screen.getByLabelText('Width (ft)'), { target: { value: '60' } });
@@ -182,10 +177,25 @@ it('offers a porch on homes only, and remembers the choices', async () => {
   });
 });
 
-it('has no 3D preview unless asked for', async () => {
+it('flies over until stopped, and not after a look at the map', async () => {
   await open('/');
-  fireEvent.click(screen.getByRole('tab', { name: 'Design' }));
-  expect(screen.queryByRole('button', { name: 'See in 3D' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Fly over' })).toBeNull();
+  await switchTo3d();
+  expect(given.props!.flying).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Fly over' }));
+  expect(given.props!.flying).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+  expect(given.props!.flying).toBe(false);
+
+  // A touch on the view stops it too.
+  fireEvent.click(screen.getByRole('button', { name: 'Fly over' }));
+  act(() => given.props!.onStopFlying());
+  expect(screen.getByRole('button', { name: 'Fly over' })).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Fly over' }));
+  fireEvent.click(screen.getByRole('button', { name: '2D' }));
+  await switchTo3d();
+  expect(given.props!.flying).toBe(false);
 });
 
 it('stands fence posts all round the plot', () => {

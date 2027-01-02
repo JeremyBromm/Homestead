@@ -36,10 +36,13 @@ export interface View3DProps {
   quality: Quality;
   /** The time of day to light it for, such as 14.5 for half past two. */
   hour: number;
+  /** Circling the homestead, until the view is touched. */
+  flying: boolean;
+  onStopFlying: () => void;
 }
 
 export default function View3D(props: View3DProps) {
-  const { game, photo, selectedId, onSelect, camera, quality, hour } = props;
+  const { game, photo, selectedId, onSelect, camera, quality, hour, flying, onStopFlying } = props;
   const { dpr, antialias, windows } = QUALITY[quality];
   const side = plotSide(game.plot.acres);
   const palette = usePalette(game.month);
@@ -74,7 +77,7 @@ export default function View3D(props: View3DProps) {
         </group>
       ))}
       {selected && <Outline item={selected} side={side} />}
-      <Controls game={game} saved={camera} />
+      <Controls game={game} saved={camera} flying={flying} onStop={onStopFlying} />
       <TapToSelect game={game} onSelect={onSelect} />
       <CountFrames />
     </Canvas>

@@ -32,7 +32,7 @@ test('downloads 3D only when opened, then keeps it for offline', async ({ page, 
   page.on('response', (r) => r.url().endsWith('.js') && scripts.push(r.text()));
   const downloaded3d = async () => (await Promise.all(scripts)).some((s) => s.includes(THREE));
 
-  await page.goto('/?3d');
+  await page.goto('/');
   await expect(page.locator('.map canvas')).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker.ready);
   expect(await cached3d(page)).toEqual([]);
@@ -55,7 +55,7 @@ test('downloads 3D only when opened, then keeps it for offline', async ({ page, 
 
 test('selects by tapping in 3D, but not by turning the view', async ({ page }) => {
   test.slow();
-  await page.goto('/?3d');
+  await page.goto('/');
   await page.getByRole('button', { name: '3D' }).click();
   const canvas = page.locator('.view3d canvas');
   await expect(canvas).toBeVisible();
@@ -95,7 +95,7 @@ test('shows a design in 3D', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await page.goto('/?3d');
+  await page.goto('/');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.getByRole('tab', { name: 'Design' }).click();
   await page.getByRole('button', { name: 'See in 3D' }).click();

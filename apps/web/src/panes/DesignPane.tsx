@@ -51,15 +51,12 @@ export function DesignPane({
   form,
   onChange,
   onAdd,
-  can3d,
 }: {
   game: GameState;
   /** Held by the app, so switching tabs keeps what you typed. */
   form: DesignForm;
   onChange: (form: DesignForm) => void;
   onAdd: (design: DesignBuildingAction) => void;
-  /** Whether to offer the 3D preview. */
-  can3d: boolean;
 }) {
   const [added, setAdded] = useState(false);
   const [seeing, setSeeing] = useState(false);
@@ -193,7 +190,7 @@ export function DesignPane({
           </span>
         </div>
       </div>
-      {can3d && <button onClick={() => setSeeing(true)}>See in 3D</button>}
+      <button onClick={() => setSeeing(true)}>See in 3D</button>
       {seeing && (
         <PreviewDialog template={preview} month={game.month} onClose={() => setSeeing(false)} />
       )}

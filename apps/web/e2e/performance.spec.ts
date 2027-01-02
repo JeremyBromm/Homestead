@@ -23,7 +23,7 @@ async function settled(page: Page): Promise<number> {
 
 test('draws the map and 3D only when something changes', async ({ page }) => {
   test.slow();
-  await page.goto('/?3d&fps');
+  await page.goto('/?fps');
   const atRest = await settled(page);
   await page.getByRole('button', { name: 'Zoom in' }).click();
   await expect.poll(() => frames(page)).toBeGreaterThan(atRest);
@@ -37,11 +37,18 @@ test('draws the map and 3D only when something changes', async ({ page }) => {
   const before = await settled(page);
   await page.getByRole('slider', { name: 'Time of day' }).fill('19');
   await expect.poll(() => frames(page)).toBeGreaterThan(before);
+
+  // A fly-over draws frame after frame, and stops when asked to.
+  const parked = await settled(page);
+  await page.getByRole('button', { name: 'Fly over' }).click();
+  await expect.poll(() => frames(page), { timeout: 30_000 }).toBeGreaterThan(parked + 10);
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await settled(page);
 });
 
 test('draws fewer pixels in 3D at low quality', async ({ page }) => {
   test.slow();
-  await page.goto('/?3d');
+  await page.goto('/');
   await page.getByRole('button', { name: '3D' }).click();
   const canvas = page.locator('.view3d canvas');
   /** Canvas pixels for each screen point. */

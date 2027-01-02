@@ -1,14 +1,33 @@
 import { OrbitControls } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { plotSide, type GameState } from '@homestead/sim';
-import { useLayoutEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
-import { startCamera, type Camera3D } from '../scene/camera3d';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type RefObject,
+} from 'react';
+import { flyStep, startCamera, type Camera3D } from '../scene/camera3d';
 
 /**
  * One finger turns, two fingers zoom and slide, and it stays above the ground. Where the
- * camera is gets written to `saved`, so 3D comes back as it was left.
+ * camera is gets written to `saved`, so 3D comes back as it was left. While `flying`, it
+ * circles what has been built until the view is touched.
  */
-export function Controls({ game, saved }: { game: GameState; saved: RefObject<Camera3D | null> }) {
+export function Controls({
+  game,
+  saved,
+  flying,
+  onStop,
+}: {
+  game: GameState;
+  saved: RefObject<Camera3D | null>;
+  flying: boolean;
+  onStop: () => void;
+}) {
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
   const invalidate = useThree((s) => s.invalidate);
@@ -23,6 +42,26 @@ export function Controls({ game, saved }: { game: GameState; saved: RefObject<Ca
     invalidate();
   }, [camera, start, saved, invalidate]);
 
+  const goal = useMemo(
+    () => (flying ? startCamera(game, size.width / size.height) : null),
+    [flying, game, size],
+  );
+  // Frames are only drawn on request, so ask for the first one.
+  useEffect(() => {
+    if (flying) invalidate();
+  }, [flying, invalidate]);
+  useFrame((_, delta) => {
+    const orbit = controls.current;
+    if (!goal || !orbit || !saved.current) return;
+    // A long gap, such as the app being in the background, must not jump the camera.
+    const next = flyStep(saved.current, goal, Math.min(delta, 0.05));
+    camera.position.set(...next.position);
+    orbit.target.set(...next.target);
+    orbit.update();
+    saved.current = next;
+    invalidate();
+  });
+
   return (
     <OrbitControls
       ref={controls}
@@ -33,6 +72,8 @@ export function Controls({ game, saved }: { game: GameState; saved: RefObject<Ca
       minDistance={40}
       maxDistance={plotSide(game.plot.acres) * 4}
       maxPolarAngle={Math.PI * 0.47}
+      // A finger or the mouse wheel takes over from the fly-over.
+      onStart={onStop}
       onChange={() => {
         const target = controls.current?.target;
         if (target)

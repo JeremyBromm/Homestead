@@ -45,9 +45,8 @@ function Screen({ store }: { store: typeof gameStore }) {
   // The middle of the 2D map, and where the 3D camera is. Each view keeps its own.
   const centreRef = useRef<Point | null>(null);
   const camera3dRef = useRef<Camera3D | null>(null);
-  // Hidden until it is finished: the button only appears at ?3d.
-  const [has3d] = useState(() => new URLSearchParams(location.search).has('3d'));
   const [in3d, setIn3d] = useState(false);
+  const [flying, setFlying] = useState(false);
   const [quality, setQuality] = useState(loadQuality);
   // Only how it looks: never part of the game or its save.
   const [hour, setHour] = useState(DEFAULT_HOUR);
@@ -120,11 +119,22 @@ function Screen({ store }: { store: typeof gameStore }) {
               camera={camera3dRef}
               quality={quality}
               hour={hour}
+              flying={flying}
+              onStopFlying={() => setFlying(false)}
             />
           )}
-          {has3d && (
-            <button className="view-toggle" onClick={() => setIn3d(!in3d)}>
-              {in3d ? '2D' : '3D'}
+          <button
+            className="view-toggle"
+            onClick={() => {
+              setIn3d(!in3d);
+              setFlying(false);
+            }}
+          >
+            {in3d ? '2D' : '3D'}
+          </button>
+          {in3d && (
+            <button className="fly-toggle" onClick={() => setFlying(!flying)}>
+              {flying ? 'Stop' : 'Fly over'}
             </button>
           )}
           {in3d && (
@@ -183,7 +193,6 @@ function Screen({ store }: { store: typeof gameStore }) {
             <DesignPane
               game={game}
               form={design}
-              can3d={has3d}
               onChange={setDesign}
               onAdd={(action) => {
                 const events = dispatch(action);

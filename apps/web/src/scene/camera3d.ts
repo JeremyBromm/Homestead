@@ -77,3 +77,34 @@ export function tapTracker() {
     },
   };
 }
+
+/** Seconds a fly-over takes to go once round. */
+export const LAP_SECONDS = 40;
+
+/**
+ * Where a fly-over has the camera `seconds` later: a little further round, and eased from
+ * wherever it was towards `goal`'s height, distance and target.
+ */
+export function flyStep(camera: Camera3D, goal: Camera3D, seconds: number): Camera3D {
+  const ease = 1 - Math.exp(-1.5 * seconds);
+  const towards = (from: number, to: number) => from + (to - from) * ease;
+  /** How far out, how high, and which way round the camera is from its target. */
+  const offset = ({ position: p, target: t }: Camera3D) => ({
+    radius: Math.hypot(p[0] - t[0], p[2] - t[2]),
+    height: p[1] - t[1],
+    angle: Math.atan2(p[0] - t[0], p[2] - t[2]),
+  });
+  const now = offset(camera);
+  const wanted = offset(goal);
+  const angle = now.angle + (2 * Math.PI * seconds) / LAP_SECONDS;
+  const radius = towards(now.radius, wanted.radius);
+  const target = camera.target.map((at, i) => towards(at, goal.target[i]!)) as Camera3D['target'];
+  return {
+    position: [
+      target[0] + radius * Math.sin(angle),
+      target[1] + towards(now.height, wanted.height),
+      target[2] + radius * Math.cos(angle),
+    ],
+    target,
+  };
+}
