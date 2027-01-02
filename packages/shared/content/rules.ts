@@ -43,6 +43,22 @@ export const RULES = {
     finishBps: { basic: 8_500, standard: 10_000, premium: 13_500 },
     /** Monthly upkeep in cents per square foot. */
     upkeepPerSqft: { home: 12, outbuilding: 3 },
+    /** What the roof's shape does to the price of the whole building. */
+    roofStyles: { gable: 10_000, hip: 10_600, flat: 9_400 },
+    /**
+     * A front porch on a home: its share of the width, how far it sticks out as a share of the
+     * depth, and the market rate that prices it.
+     */
+    porch: { widthShare: 0.7, depthShare: 0.18, rate: 'outbuild' },
+    sidingColors: {
+      white: '#f1efe8',
+      cream: '#e9ddc4',
+      sage: '#8fa585',
+      blue: '#7f9bb0',
+      red: '#a8362c',
+      cedar: '#a9845a',
+      grey: '#8d9396',
+    },
     roofColors: {
       clay: '#9a4a35',
       slate: '#4f5a63',

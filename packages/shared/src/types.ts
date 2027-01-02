@@ -27,6 +27,7 @@ export type ConstructionRate = 'build' | 'outbuild';
 export type MarketKey = Product | Supply | ConstructionRate;
 export type Season = 'all' | 'eggs' | 'gh' | 'grow' | 'summer' | 'fall' | 'oct';
 export type Rotation = 0 | 90 | 180 | 270;
+export type RoofStyle = 'gable' | 'hip' | 'flat';
 
 export interface Plot {
   acres: number;
@@ -42,7 +43,16 @@ export interface BuildingTemplate {
   footprint: { w: number; h: number };
   price:
     | { type: 'fixed'; cost: Cents }
-    | { type: 'perSqft'; sqft: number; rate: ConstructionRate; finishBps: Bps };
+    | {
+        type: 'perSqft';
+        sqft: number;
+        rate: ConstructionRate;
+        finishBps: Bps;
+        /** What the roof's shape does to the price. */
+        roofBps?: Bps;
+        /** A porch, priced at its own rate on top. */
+        porch?: { sqft: number; rate: ConstructionRate };
+      };
   /** Per month. */
   upkeep: Cents;
   hoursPerWeek: number;
@@ -52,7 +62,15 @@ export interface BuildingTemplate {
   /** Money saved per month. */
   savings?: Cents;
   /** Only on player-designed buildings. */
-  design?: { stories: 1 | 2 | 3; roofColor: string };
+  design?: {
+    stories: 1 | 2 | 3;
+    roofColor: string;
+    // Designs saved before these were choices don't have them.
+    roofStyle?: RoofStyle;
+    /** Wall colour. Without it, the kind's usual one. */
+    siding?: string;
+    porch?: boolean;
+  };
 }
 
 export interface PlacedItem {

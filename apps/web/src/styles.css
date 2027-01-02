@@ -411,6 +411,18 @@ label {
   font-weight: 700;
   color: var(--soft);
 }
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 16px;
+  color: inherit;
+}
+label.check input {
+  width: 22px;
+  min-height: 22px;
+}
 input:focus-visible,
 select:focus-visible {
   outline: 3px solid var(--sun);

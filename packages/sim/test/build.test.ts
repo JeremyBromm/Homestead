@@ -244,3 +244,59 @@ describe('designBuilding', () => {
     expect(s.customTemplates[0]!.footprint).toEqual({ w: 8, h: 200 });
   });
 });
+
+describe('designer options', () => {
+  const house: Action = {
+    type: 'designBuilding',
+    name: 'Cottage',
+    kind: 'house',
+    stories: 1,
+    width: 40,
+    depth: 30,
+    finishBps: 10_000,
+    roofColor: '#9a4a35',
+  };
+  /** What the design costs to build with these choices, in cents. */
+  const costs = (change: object) => {
+    const designed = ok(game(100_000_000), { ...house, ...change } as Action);
+    return buildCost(designed, designed.customTemplates[0]!);
+  };
+  // 1,200 sq ft × $165
+  const plain = 19_800_000;
+
+  it('prices the roof style', () => {
+    expect(costs({})).toBe(plain);
+    expect(costs({ roofStyle: 'gable' })).toBe(plain);
+    expect(costs({ roofStyle: 'hip' })).toBe(20_988_000);
+    expect(costs({ roofStyle: 'flat' })).toBe(18_612_000);
+  });
+
+  it('prices a porch on a home, at the finish level', () => {
+    // 28 ft × 5.4 ft = 151 sq ft × $30
+    expect(costs({ porch: true })).toBe(plain + 453_000);
+    // $273,415.50, and prices are to the nearest dollar.
+    expect(costs({ porch: true, finishBps: 13_500 })).toBe(27_341_600);
+  });
+
+  it('gives a barn no porch', () => {
+    expect(costs({ kind: 'barn', porch: true })).toBe(costs({ kind: 'barn' }));
+  });
+
+  it('charges nothing for the siding colour, and keeps the choices', () => {
+    expect(costs({ siding: '#8fa585' })).toBe(plain);
+    const designed = ok(game(), { ...house, siding: '#8fa585', roofStyle: 'hip' } as Action);
+    expect(designed.customTemplates[0]!.design).toEqual({
+      stories: 1,
+      roofColor: '#9a4a35',
+      roofStyle: 'hip',
+      siding: '#8fa585',
+      porch: false,
+    });
+  });
+
+  it('refuses a roof it does not know', () => {
+    const s = game();
+    const result = applyAction(s, { ...house, roofStyle: 'dome' } as never, createRng(s.rngState));
+    expect(result.ok).toBe(false);
+  });
+});

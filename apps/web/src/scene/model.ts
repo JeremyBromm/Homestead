@@ -74,3 +74,7 @@ export function fencePosts(w: number, d = w): [number, number][] {
     ]),
   ];
 }
+
+/** Designs from before porches could be chosen have one on houses only, as the catalog does. */
+export const hasPorch = ({ kind, design }: Pick<BuildingTemplate, 'kind' | 'design'>) =>
+  design?.porch ?? kind === 'house';

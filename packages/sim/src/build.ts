@@ -8,6 +8,7 @@ import {
   type LedgerLine,
   type Payer,
   type PlacedItem,
+  type RoofStyle,
   type Rotation,
 } from '@homestead/shared';
 import { buildCost, findTemplate, incomeLines, splitShares } from './calc';
@@ -50,6 +51,11 @@ export interface DesignBuildingAction {
   depth: number;
   finishBps: number;
   roofColor: string;
+  /** Defaults to a gable. */
+  roofStyle?: RoofStyle;
+  siding?: string;
+  /** Homes only. */
+  porch?: boolean;
 }
 
 /** Side of the square plot, in feet. */
@@ -227,13 +233,16 @@ export function removeItem(state: GameState, action: RemoveAction): ActionResult
 
 /** The template a design would create. The designer's live preview uses this too. */
 export function designTemplate(design: DesignBuildingAction, id: Id): BuildingTemplate {
-  const { minFeet, maxFeet, upkeepPerSqft } = RULES.design;
+  const { minFeet, maxFeet, upkeepPerSqft, roofStyles, porch } = RULES.design;
   const feet = (n: number) => Math.min(Math.max(Math.round(n) || 20, minFeet), maxFeet);
   const w = feet(design.width);
   const h = feet(design.depth);
   const sqft = w * h * design.stories;
   const home = design.kind === 'house' || design.kind === 'cabin';
   const perSqft = home ? upkeepPerSqft.home : upkeepPerSqft.outbuilding;
+  const roofStyle = design.roofStyle ?? 'gable';
+  const hasPorch = home && !!design.porch;
+  const porchSqft = Math.round(w * porch.widthShare * h * porch.depthShare);
   return {
     id,
     name: design.name.trim() || 'Custom building',
@@ -244,11 +253,19 @@ export function designTemplate(design: DesignBuildingAction, id: Id): BuildingTe
       sqft,
       rate: home ? 'build' : 'outbuild',
       finishBps: design.finishBps,
+      roofBps: roofStyles[roofStyle],
+      ...(hasPorch && { porch: { sqft: porchSqft, rate: porch.rate } }),
     },
     // To the nearest dollar.
     upkeep: Math.round((sqft * perSqft) / 100) * 100,
     hoursPerWeek: 0,
-    design: { stories: design.stories, roofColor: design.roofColor },
+    design: {
+      stories: design.stories,
+      roofColor: design.roofColor,
+      roofStyle,
+      ...(design.siding && { siding: design.siding }),
+      porch: hasPorch,
+    },
     desc: `${sqft.toLocaleString('en-US')} sq ft, ${design.stories} story`,
   };
 }
@@ -256,6 +273,9 @@ export function designTemplate(design: DesignBuildingAction, id: Id): BuildingTe
 export function designBuilding(state: GameState, action: DesignBuildingAction): ActionResult {
   if (!(action.finishBps > 0)) return refuse('Pick a finish level.');
   if (![1, 2, 3].includes(action.stories)) return refuse('Pick 1 to 3 stories.');
+  if (action.roofStyle && !Object.hasOwn(RULES.design.roofStyles, action.roofStyle)) {
+    return refuse('Pick a roof style.');
+  }
   const id = `c${state.nextId}`;
   return {
     ok: true,

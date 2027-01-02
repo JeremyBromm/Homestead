@@ -30,10 +30,14 @@ export function hasSkill(state: GameState, skill: Skill): boolean {
 
 /** What it costs to build today, to the nearest dollar. */
 export function buildCost(state: GameState, t: BuildingTemplate): Cents {
-  let cost =
-    t.price.type === 'fixed'
-      ? t.price.cost
-      : (t.price.sqft * state.market[t.price.rate].price * t.price.finishBps) / 10_000;
+  let cost: number;
+  if (t.price.type === 'fixed') cost = t.price.cost;
+  else {
+    const { sqft, rate, finishBps, roofBps = 10_000, porch } = t.price;
+    const shell = (sqft * state.market[rate].price * roofBps) / 10_000;
+    const extra = porch ? porch.sqft * state.market[porch.rate].price : 0;
+    cost = ((shell + extra) * finishBps) / 10_000;
+  }
   if (t.price.type === 'perSqft' && hasSkill(state, 'carpentry')) {
     cost *= RULES.skills.carpentryCostMult;
   }
