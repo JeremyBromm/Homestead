@@ -5,6 +5,8 @@ import { App } from '../src/App';
 import { SAVE_KEY, createGameStore } from '../src/store';
 
 vi.mock('../src/map/MapView', () => ({ MapView: () => null }));
+// The Family tab also holds the account section, which has its own tests.
+vi.mock('../src/panes/AccountSection', () => ({ AccountSection: () => null }));
 afterEach(cleanup);
 
 async function open(tab: string, change?: (game: GameState) => void) {
