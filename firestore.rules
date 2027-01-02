@@ -11,6 +11,13 @@ service cloud.firestore {
     function myEmail() {
       return request.auth.token.email.lower();
     }
+    // Only family may use the cloud. Add each one in the console, as a document in the
+    // `family` collection named with their email address in lower case. Nothing in the app
+    // can read or change that list.
+    function family() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/family/$(myEmail()));
+    }
     function data() {
       return request.resource.data;
     }
@@ -36,7 +43,7 @@ service cloud.firestore {
     // Each person's own cloud saves.
     match /users/{uid} {
       function mine() {
-        return signedIn() && request.auth.uid == uid;
+        return family() && request.auth.uid == uid;
       }
       match /games/{gameId} {
         allow read, delete: if mine();
@@ -60,10 +67,10 @@ service cloud.firestore {
     // Shared homesteads: everyone invited can play; only the owner manages who is invited.
     match /homesteads/{homesteadId} {
       function invited(home) {
-        return signedIn() && myEmail() in home.memberEmails;
+        return family() && myEmail() in home.memberEmails;
       }
       function owns(home) {
-        return signedIn() && request.auth.uid == home.ownerUid;
+        return family() && request.auth.uid == home.ownerUid;
       }
       function validHome() {
         return data().keys().hasOnly(

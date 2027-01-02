@@ -1,59 +1,25 @@
-import { useEffect, useState } from 'react';
-import type { Account, AccountService } from '../cloud/types';
+import { useEffect } from 'react';
+import { useStore } from 'zustand';
+import type { SessionStore } from '../cloud/session';
+import type { SyncState } from '../cloud/sync';
 
-const loadAccount = () => import('../cloud/account').then((m) => m.account);
-
-/** Why signing in failed, or nothing if the player just closed the window. */
-function problemText(error: unknown): string {
-  const code = (error as { code?: string } | null)?.code;
-  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return '';
-  if (code === 'auth/popup-blocked') {
-    return 'Your browser blocked the sign-in window. Allow pop-ups and try again.';
-  }
-  return 'Couldn’t sign in. Check your connection and try again.';
-}
+const STATUS = {
+  off: '',
+  saving: 'Saving to the cloud…',
+  saved: 'Saved to the cloud. Sign in on another device to carry on there.',
+  choose: 'Choose which game to keep.',
+};
+const statusText = (sync: SyncState) =>
+  sync.status === 'problem' ? sync.message : STATUS[sync.status];
 
 /**
  * Sign in and out. Firebase is downloaded when this is first shown, so it is ready before
  * the tap: Google's window is blocked if it has to wait for a download.
  */
-export function AccountSection({ load = loadAccount }: { load?: () => Promise<AccountService> }) {
-  const [service, setService] = useState<AccountService | null>(null);
-  // Undefined until Firebase has said whether someone is signed in.
-  const [account, setAccount] = useState<Account | null | undefined>(undefined);
-  const [problem, setProblem] = useState('');
-  const [busy, setBusy] = useState(false);
+export function AccountSection({ session }: { session: SessionStore }) {
+  const { ready, account, sync, problem, busy, connect, signIn, signOut } = useStore(session);
 
-  useEffect(() => {
-    let stop: (() => void) | undefined;
-    let gone = false;
-    load().then(
-      (loaded) => {
-        if (gone) return;
-        setService(loaded);
-        stop = loaded.watch(setAccount);
-      },
-      () => {
-        if (!gone) setProblem('Couldn’t reach sign-in. Check your connection.');
-      },
-    );
-    return () => {
-      gone = true;
-      stop?.();
-    };
-  }, [load]);
-
-  function run(action: Promise<void>) {
-    setBusy(true);
-    setProblem('');
-    action.then(
-      () => setBusy(false),
-      (error: unknown) => {
-        setBusy(false);
-        setProblem(problemText(error));
-      },
-    );
-  }
+  useEffect(connect, [connect]);
 
   return (
     <section className="card account" aria-labelledby="account-title">
@@ -61,20 +27,21 @@ export function AccountSection({ load = loadAccount }: { load?: () => Promise<Ac
       {account ? (
         <>
           <p>Signed in as {account.email}.</p>
-          <button disabled={busy} onClick={() => run(service!.signOut())}>
+          <p className={sync.status === 'problem' ? 'bad' : 'muted'}>{statusText(sync)}</p>
+          <button disabled={busy} onClick={signOut}>
             Sign out
           </button>
         </>
       ) : (
         <>
           <p className="muted">
-            Sign in to get ready for cloud saves and playing together. For now your game stays on
-            this device.
+            Family members can sign in to save their game to the cloud and carry on from another
+            device.
           </p>
           <button
             className="primary"
-            disabled={busy || account === undefined}
-            onClick={() => run(service!.signIn())}
+            disabled={busy || !ready || account !== null}
+            onClick={signIn}
           >
             Sign in with Google
           </button>
