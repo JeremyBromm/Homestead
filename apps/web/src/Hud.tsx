@@ -3,11 +3,14 @@ import { dateText, money, signedMoney } from './format';
 
 export function Hud({
   game,
+  shared,
   onNew,
   onNextMonth,
 }: {
   game: GameState;
-  onNew: () => void;
+  shared?: boolean;
+  /** Left out where a new game can't be started. */
+  onNew?: () => void;
   onNextMonth: () => void;
 }) {
   const { net, hoursNeeded, hoursAvailable } = calcMonth(game);
@@ -26,11 +29,14 @@ export function Hud({
           <h1>{game.name}</h1>
           <span>
             {dateText(game)} · {mode}
+            {shared && ' · Shared'}
           </span>
         </div>
-        <button className="ghost" onClick={onNew}>
-          New
-        </button>
+        {onNew && (
+          <button className="ghost" onClick={onNew}>
+            New
+          </button>
+        )}
         <button className="primary" onClick={onNextMonth} disabled={!!game.pendingEvent}>
           Next month ▸
         </button>

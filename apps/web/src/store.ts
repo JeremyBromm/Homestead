@@ -47,7 +47,7 @@ export interface GameStore {
   replace(game: GameState, photo: string | null): Promise<void>;
 }
 
-function describe(events: SimEvent[], before: GameState, after: GameState): string | null {
+export function describe(events: SimEvent[], before: GameState, after: GameState): string | null {
   const text = events.flatMap((e) => {
     if (e.type === 'monthClosed') {
       return [`${monthName(e.month)} closed: ${signedMoney(e.net)}.`];

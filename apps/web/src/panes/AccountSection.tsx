@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useStore } from 'zustand';
 import type { SessionStore } from '../cloud/session';
 import type { SyncState } from '../cloud/sync';
+import { TogetherSection } from './TogetherSection';
 
 const STATUS = {
   off: '',
@@ -17,7 +18,7 @@ const statusText = (sync: SyncState) =>
  * the tap: Google's window is blocked if it has to wait for a download.
  */
 export function AccountSection({ session }: { session: SessionStore }) {
-  const { ready, account, sync, problem, busy, connect, signIn, signOut } = useStore(session);
+  const { ready, account, sync, open, problem, busy, connect, signIn, signOut } = useStore(session);
 
   useEffect(connect, [connect]);
 
@@ -27,7 +28,11 @@ export function AccountSection({ session }: { session: SessionStore }) {
       {account ? (
         <>
           <p>Signed in as {account.email}.</p>
-          <p className={sync.status === 'problem' ? 'bad' : 'muted'}>{statusText(sync)}</p>
+          {/* This is about the game on this device, not a shared one. */}
+          {!open && (
+            <p className={sync.status === 'problem' ? 'bad' : 'muted'}>{statusText(sync)}</p>
+          )}
+          <TogetherSection session={session} />
           <button disabled={busy} onClick={signOut}>
             Sign out
           </button>
