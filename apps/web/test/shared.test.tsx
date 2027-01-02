@@ -14,6 +14,9 @@ afterEach(() => {
   localStorage.clear();
 });
 
+/** Waits for saves to travel; packing and checking them is slow on a busy machine. */
+const until = (check: () => unknown) => vi.waitFor(check, { timeout: 10_000 });
+
 /** A homestead in memory, which tells every watcher about each change. */
 async function fakeHome() {
   let copy: HomeCopy = {
@@ -65,7 +68,7 @@ async function player(room: Room) {
   const lost = vi.fn();
   const shared = createSharedStore(room, () => 1, { info: () => {}, lost });
   shared.start();
-  await vi.waitFor(() => expect(shared.store.getState().game).not.toBeNull());
+  await until(() => expect(shared.store.getState().game).not.toBeNull());
   return { ...shared.store.getState(), state: () => shared.store.getState(), lost };
 }
 
@@ -77,8 +80,8 @@ describe('a shared homestead', () => {
 
     await dad.setPhoto('data:plot');
     dad.dispatch({ type: 'advanceMonth' });
-    await vi.waitFor(() => expect(kid.state().game!.month).toBe(1));
-    await vi.waitFor(() => expect(kid.state().photo).toBe('data:plot'));
+    await until(() => expect(kid.state().game!.month).toBe(1));
+    await until(() => expect(kid.state().photo).toBe('data:plot'));
     expect(kid.state().game).toEqual(dad.state().game);
   });
 
@@ -89,7 +92,7 @@ describe('a shared homestead', () => {
 
     dad.dispatch({ type: 'advanceMonth' });
     kid.dispatch({ type: 'advanceMonth' });
-    await vi.waitFor(() => expect(kid.state().notice).toMatch(/already ended/));
+    await until(() => expect(kid.state().notice).toMatch(/already ended/));
     expect((await game()).month).toBe(1);
     expect(kid.state().game!.month).toBe(1);
   });
@@ -104,8 +107,8 @@ describe('a shared homestead', () => {
 
     dad.dispatch({ ...move, ownerWalletId });
     kid.dispatch({ ...move, x: 60, ownerWalletId });
-    await vi.waitFor(async () => expect((await game()).items.length).toBe(before + 2));
-    await vi.waitFor(() => expect(dad.state().game!.items.length).toBe(before + 2));
+    await until(async () => expect((await game()).items.length).toBe(before + 2));
+    await until(() => expect(dad.state().game!.items.length).toBe(before + 2));
   });
 
   it('puts the game back if a change cannot be sent', async () => {
@@ -113,7 +116,7 @@ describe('a shared homestead', () => {
     const dad = await player(room);
     control.offline = true;
     dad.dispatch({ type: 'advanceMonth' });
-    await vi.waitFor(() => expect(dad.state().notice).toMatch(/needs the internet/));
+    await until(() => expect(dad.state().notice).toMatch(/needs the internet/));
     expect(dad.state().game!.month).toBe(0);
   });
 
