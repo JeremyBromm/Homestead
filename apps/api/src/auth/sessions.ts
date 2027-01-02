@@ -55,6 +55,11 @@ export class Sessions {
     return { id: session.user.id, email: session.user.email };
   }
 
+  /** Removes the user, and with them their sessions and saved games. */
+  async deleteAccount(userId: string): Promise<void> {
+    await this.db.user.delete({ where: { id: userId } });
+  }
+
   async end(token: string): Promise<void> {
     await this.db.session.deleteMany({ where: { tokenHash: hash(token) } });
   }
