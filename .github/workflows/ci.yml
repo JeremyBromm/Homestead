@@ -40,6 +40,12 @@ jobs:
       - run: pnpm test:db
         env:
           DATABASE_URL: postgresql://postgres:ci-only@localhost:5432/homestead
+      # The Firestore emulator that the security rules are tested on needs Java.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: pnpm test:rules
       - run: pnpm build
       # The runner has Chrome; Playwright's default here is the Edge that comes with Windows.
       - run: pnpm e2e

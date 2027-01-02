@@ -13,3 +13,6 @@ minimumReleaseAgeExclude:
 allowBuilds:
   '@prisma/engines': true
   prisma: true
+  # Neither script is needed to run the rules tests.
+  '@firebase/util': false
+  protobufjs: false
