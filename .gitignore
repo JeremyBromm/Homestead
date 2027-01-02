@@ -4,6 +4,8 @@ coverage/
 .turbo/
 *.tsbuildinfo
 .env*
+!.env.example
+apps/api/src/generated/
 homestead-starter.zip
 test-results/
 playwright-report/

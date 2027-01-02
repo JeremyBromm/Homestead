@@ -9,3 +9,7 @@ minimumReleaseAgeExclude:
   - "@turbo/windows-64@2.11.19"
   - "@turbo/windows-arm64@2.11.19"
   - turbo@2.11.19
+# Prisma's install scripts fetch the engine it uses to run migrations.
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true

@@ -16,6 +16,16 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # A throwaway database for the API's tests.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
       # Takes the pnpm version from package.json.
@@ -27,6 +37,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm test
+      - run: pnpm test:db
+        env:
+          DATABASE_URL: postgresql://postgres:ci-only@localhost:5432/homestead
       - run: pnpm build
       # The runner has Chrome; Playwright's default here is the Edge that comes with Windows.
       - run: pnpm e2e

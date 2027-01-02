@@ -1,0 +1,32 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String      @id @default(uuid()) @db.Uuid
+  // Google's permanent id for the account; the email can change.
+  googleId  String      @unique
+  email     String
+  createdAt DateTime    @default(now())
+  games     SavedGame[]
+}
+
+model SavedGame {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  // The save exactly as the game wrote it; loadGame reads and upgrades it.
+  data      String
+  // Goes up with each upload, so an older copy can't silently replace a newer one.
+  revision  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
