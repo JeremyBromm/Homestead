@@ -8,8 +8,9 @@
     "dev:api": "pnpm --filter @homestead/api dev",
     "build": "turbo run build",
     "test": "turbo run test",
+    "test:db": "pnpm --filter @homestead/api test:db",
     "lint": "eslint . && turbo run typecheck",
-    "format": "prettier --write \"{apps,packages}/**/*.{ts,tsx,css}\" \"!**/dist/**\"",
+    "format": "prettier --write \"{apps,packages}/**/*.{ts,tsx,css}\" \"!**/dist/**\" \"!**/generated/**\"",
     "e2e": "pnpm --filter @homestead/web e2e"
   },
   "devDependencies": {

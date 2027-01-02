@@ -37,6 +37,7 @@ Read `docs/GAME_DESIGN.md` before making design decisions. `prototype/index.html
 - `pnpm dev:api`: build and run the API on http://localhost:3000 (`/health` to check it)
 - `pnpm build`: production build of the web app and the API
 - `pnpm test`: all tests except the browser ones
+- `pnpm test:db`: API tests against a real Postgres, set by `DATABASE_URL` in `apps/api/.env` (copy `.env.example`)
 - `pnpm e2e`: build the app and run the Playwright smoke test (uses the installed Edge)
 - `pnpm lint`: lint and type-check
 - `pnpm format`: Prettier over `apps/` and `packages/`
