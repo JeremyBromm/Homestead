@@ -1,5 +1,5 @@
 /** Top-down drawings in feet, after the prototype's SVG sprites. */
-import type { BuildingTemplate } from '@homestead/sim';
+import { RULES, type BuildingTemplate } from '@homestead/sim';
 import { LAND, TRIM, roofColor, type Palette } from '../scene/colors';
 import {
   CATTLE,
@@ -14,6 +14,7 @@ import {
   solarRows,
   surroundingTrees,
 } from '../scene/layout';
+import { hasPorch } from '../scene/model';
 
 type Fill = string | number | { color: string | number; alpha?: number };
 interface Stroke {
@@ -73,24 +74,75 @@ function gable(g: Pen, w: number, h: number, roof: string, dim = 0.72, shadow = 
   g.rect(0, 0, w, h).stroke({ color: '#000', alpha: 0.35, width: 0.8 });
 }
 
+/** Four slopes meeting at a ridge along the longer side. */
+function hip(g: Pen, w: number, h: number, roof: string) {
+  const r = Math.min(w, h) / 2;
+  const line = Math.max(0.6, h / 40);
+  g.rect(3, 3, w, h).fill({ color: '#000', alpha: 0.25 });
+  g.rect(0, 0, w, h).fill(roof);
+  // The south and east slopes are in shade.
+  g.moveTo(0, h)
+    .lineTo(w, h)
+    .lineTo(w - r, h - r)
+    .lineTo(r, h - r)
+    .fill(shade(roof));
+  g.moveTo(w, 0)
+    .lineTo(w, h)
+    .lineTo(w - r, h - r)
+    .lineTo(w - r, r)
+    .fill(shade(roof, 0.86));
+  g.moveTo(0, 0)
+    .lineTo(r, r)
+    .lineTo(w - r, h - r)
+    .lineTo(w, h)
+    .moveTo(w, 0)
+    .lineTo(w - r, r)
+    .moveTo(0, h)
+    .lineTo(r, h - r)
+    .stroke({ color: '#fff', alpha: 0.35, width: line });
+  g.rect(0, 0, w, h).stroke({ color: '#000', alpha: 0.35, width: 0.8 });
+}
+
+function flat(g: Pen, w: number, h: number, roof: string) {
+  g.rect(3, 3, w, h).fill({ color: '#000', alpha: 0.25 });
+  g.rect(0, 0, w, h).fill(roof).stroke({ color: '#000', alpha: 0.35, width: 0.8 });
+  g.rect(2, 2, w - 4, h - 4).stroke({ color: '#fff', alpha: 0.35, width: 1 });
+}
+
+/** The roof of a building in the designer's styles, with its walls showing at the edge. */
+function roofed(g: Pen, t: BuildingTemplate, roof: string, dim?: number) {
+  const { w, h } = t.footprint;
+  const style = t.design?.roofStyle;
+  if (style === 'hip') hip(g, w, h, roof);
+  else if (style === 'flat') flat(g, w, h, roof);
+  else gable(g, w, h, roof, dim);
+  if (t.design?.siding) {
+    g.rect(-1, -1, w + 2, h + 2).stroke({ color: t.design.siding, width: 2 });
+  }
+}
+
 export function drawBuilding(g: Pen, t: BuildingTemplate, palette: Palette) {
   const { w, h } = t.footprint;
   g.clear();
   switch (t.kind) {
     case 'house':
     case 'cabin': {
-      gable(g, w, h, roofColor(t.kind, t.design));
+      roofed(g, t, roofColor(t.kind, t.design));
       const chimney = Math.max(2, w * 0.06);
       g.rect(w * 0.7, h * 0.12, chimney, chimney).fill(TRIM.chimney);
-      if (t.kind === 'house') g.rect(w * 0.15, h, w * 0.7, h * 0.18).fill(TRIM.porch);
+      if (hasPorch(t)) {
+        const { widthShare, depthShare } = RULES.design.porch;
+        g.rect((w * (1 - widthShare)) / 2, h, w * widthShare, h * depthShare).fill(TRIM.porch);
+      }
       break;
     }
     case 'barn':
-      gable(g, w, h, roofColor(t.kind, t.design));
+      roofed(g, t, roofColor(t.kind, t.design));
       g.rect(w / 2 - 3, h / 2 - 3, 6, 6).fill(TRIM.cupola);
       break;
     case 'shop':
-      gable(g, w, h, roofColor(t.kind, t.design), 0.82);
+      roofed(g, t, roofColor(t.kind, t.design), 0.82);
+      // The ribs of a metal roof.
       for (let x = 2; x < w; x += 2.5) g.moveTo(x, 0).lineTo(x, h);
       g.stroke({ color: '#fff', alpha: 0.18, width: 0.5 });
       break;

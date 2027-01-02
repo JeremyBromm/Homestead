@@ -51,3 +51,37 @@ export function gable(w: number, d: number, rise: number, overhang: number) {
     ends: new Float32Array(ends.flat(2)),
   };
 }
+
+/**
+ * A hip roof: four slopes up to a ridge along the longer side, which is a point on a square.
+ * Wound like `gable`, and it carries on down past the walls in the same way.
+ */
+export function hip(w: number, d: number, rise: number, overhang: number) {
+  const inset = Math.min(w, d) / 2;
+  const x = w / 2 + overhang;
+  const z = d / 2 + overhang;
+  const low = -(rise * overhang) / inset;
+  const rx = w / 2 - inset;
+  const rz = d / 2 - inset;
+  // Eaves anticlockwise from above, from the front left, and the ridge point over each.
+  const eaves: Triangle = [
+    [-x, low, z],
+    [x, low, z],
+    [x, low, -z],
+    [-x, low, -z],
+  ];
+  const ridge: Triangle = [
+    [-rx, rise, rz],
+    [rx, rise, rz],
+    [rx, rise, -rz],
+    [-rx, rise, -rz],
+  ];
+  const slopes: Triangle[] = [];
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    slopes.push([eaves[i]!, eaves[j]!, ridge[j]!]);
+    // Along the short sides the two ridge points are one, leaving a single triangle.
+    if (String(ridge[i]) !== String(ridge[j])) slopes.push([eaves[i]!, ridge[j]!, ridge[i]!]);
+  }
+  return new Float32Array(slopes.flat(2));
+}

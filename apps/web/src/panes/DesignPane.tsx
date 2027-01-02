@@ -10,7 +10,7 @@ import { money } from '../format';
 import { Thumbnail } from '../map/Thumbnail';
 import { PreviewDialog } from '../PreviewDialog';
 
-const { finishBps, roofColors, minFeet, maxFeet } = RULES.design;
+const { finishBps, roofColors, roofStyles, sidingColors, minFeet, maxFeet } = RULES.design;
 const title = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
 export interface DesignForm {
@@ -21,6 +21,10 @@ export interface DesignForm {
   depth: string;
   finishBps: number;
   roofColor: string;
+  roofStyle: keyof typeof roofStyles;
+  /** Empty for the kind's usual walls. */
+  siding: string;
+  porch: boolean;
 }
 
 export const NEW_DESIGN: DesignForm = {
@@ -31,6 +35,15 @@ export const NEW_DESIGN: DesignForm = {
   depth: '32',
   finishBps: finishBps.standard,
   roofColor: roofColors.clay,
+  roofStyle: 'gable',
+  siding: '',
+  porch: true,
+};
+
+/** How a roof style's price differs from a gable, such as "+6%". */
+const priced = (bps: number) => {
+  const percent = (bps - roofStyles.gable) / 100;
+  return percent ? ` (${percent > 0 ? '+' : '−'}${Math.abs(percent)}%)` : '';
 };
 
 export function DesignPane({
@@ -57,6 +70,7 @@ export function DesignPane({
     depth: Number(form.depth),
   };
   const preview = designTemplate(design, 'preview');
+  const home = form.kind === 'house' || form.kind === 'cabin';
   const set = (change: Partial<DesignForm>) => {
     setAdded(false);
     onChange({ ...form, ...change });
@@ -119,6 +133,20 @@ export function DesignPane({
           ))}
         </select>
       </label>
+      <label>
+        Roof style
+        <select
+          value={form.roofStyle}
+          onChange={(e) => set({ roofStyle: e.target.value as DesignForm['roofStyle'] })}
+        >
+          {Object.entries(roofStyles).map(([name, bps]) => (
+            <option key={name} value={name}>
+              {title(name)}
+              {priced(bps)}
+            </option>
+          ))}
+        </select>
+      </label>
       <div className="chips" role="group" aria-label="Roof color">
         {Object.entries(roofColors).map(([name, color]) => (
           <button
@@ -132,6 +160,29 @@ export function DesignPane({
           </button>
         ))}
       </div>
+      <div className="chips" role="group" aria-label="Siding color">
+        {[['standard', ''], ...Object.entries(sidingColors)].map(([name, color]) => (
+          <button
+            key={name}
+            className="chip"
+            aria-pressed={form.siding === color}
+            onClick={() => set({ siding: color })}
+          >
+            {color && <i style={{ background: color }} />}
+            {title(name!)} siding
+          </button>
+        ))}
+      </div>
+      {home && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={form.porch}
+            onChange={(e) => set({ porch: e.target.checked })}
+          />
+          Front porch
+        </label>
+      )}
       <div className="preview">
         <Thumbnail template={preview} />
         <div>

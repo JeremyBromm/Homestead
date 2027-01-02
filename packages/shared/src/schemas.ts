@@ -60,6 +60,8 @@ const template = obj({
       sqft: z.number().positive(),
       rate,
       finishBps: z.int().positive(),
+      roofBps: z.int().positive().optional(),
+      porch: obj({ sqft: z.number().positive(), rate }).optional(),
     }),
   ]),
   upkeep: amount,
@@ -76,6 +78,9 @@ const template = obj({
   design: obj({
     stories: z.union([z.literal(1), z.literal(2), z.literal(3)]),
     roofColor: z.string(),
+    roofStyle: z.enum(['gable', 'hip', 'flat']).optional(),
+    siding: z.string().optional(),
+    porch: z.boolean().optional(),
   }).optional(),
 });
 

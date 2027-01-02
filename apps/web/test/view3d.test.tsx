@@ -165,6 +165,23 @@ it('shows a design in 3D before it is added', async () => {
   expect(store.getState().game).toBe(before);
 });
 
+it('offers a porch on homes only, and remembers the choices', async () => {
+  const store = await open('/');
+  fireEvent.click(screen.getByRole('tab', { name: 'Design' }));
+  fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'barn' } });
+  expect(screen.queryByRole('checkbox', { name: 'Front porch' })).toBeNull();
+  fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'cabin' } });
+  expect(screen.getByRole('checkbox', { name: 'Front porch' })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('Roof style'), { target: { value: 'hip' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Sage siding' }));
+  fireEvent.click(screen.getByRole('button', { name: /add to build list/i }));
+  expect(store.getState().game!.customTemplates.at(-1)!.design).toMatchObject({
+    roofStyle: 'hip',
+    siding: '#8fa585',
+    porch: true,
+  });
+});
+
 it('has no 3D preview unless asked for', async () => {
   await open('/');
   fireEvent.click(screen.getByRole('tab', { name: 'Design' }));

@@ -1,9 +1,10 @@
 import { useEffect, useMemo } from 'react';
+import { RULES } from '@homestead/sim';
 import { BufferAttribute, BufferGeometry, DoubleSide } from 'three';
 import { TRIM, roofColor } from '../scene/colors';
-import { toWorld, yaw, type SceneItem } from '../scene/model';
+import { hasPorch, toWorld, yaw, type SceneItem } from '../scene/model';
 import { Box } from './Box';
-import { gable } from './shapes';
+import { gable, hip } from './shapes';
 
 /** How each kind looks from the side, in feet. `story` is the height of one floor's walls. */
 const LOOKS = {
@@ -20,14 +21,31 @@ type Built = SceneItem & { template: { kind: Kind } };
 
 export const hasBuilding = (item: SceneItem): item is Built => item.template.kind in LOOKS;
 
+const porched = (t: Built['template']) => (t.kind === 'house' || t.kind === 'cabin') && hasPorch(t);
+
+/** How high the roof stands above the walls. */
+export const roofRise = ({ design, footprint: { w, h } }: Built['template']) =>
+  design?.roofStyle === 'flat' ? 0 : 0.28 * (design?.roofStyle === 'hip' ? Math.min(w, h) : h);
+
+function HipRoof({ w, d, rise, color }: { w: number; d: number; rise: number; color: string }) {
+  const shape = useMemo(() => hip(w, d, rise, 1), [w, d, rise]);
+  return (
+    <mesh geometry={useTriangles(shape)}>
+      <meshLambertMaterial color={color} side={DoubleSide} />
+    </mesh>
+  );
+}
+
 /** How far a building reaches from the middle of its footprint, and how high, in feet. */
-export function buildingSize({ kind, design, footprint }: Built['template']) {
+export function buildingSize(template: Built['template']) {
+  const { kind, design, footprint } = template;
   const { w, h: d } = footprint;
   const walls = LOOKS[kind].story * (design?.stories ?? 1);
   // The ridge, and the chimney or cupola that stands a little above it.
   const height = walls + d * 0.28 + 4;
-  // A house's porch sticks out past the front wall.
-  return { reach: Math.hypot(w / 2, d * (kind === 'house' ? 0.68 : 0.5)), height };
+  // A porch sticks out past the front wall.
+  const front = 0.5 + (porched(template) ? RULES.design.porch.depthShare : 0);
+  return { reach: Math.hypot(w / 2, d * front), height };
 }
 
 function useTriangles(positions: Float32Array) {
@@ -102,13 +120,27 @@ export function Building({ item, side, windows }: { item: Built; side: number; w
   const height = look.story * stories;
   const home = kind === 'house' || kind === 'cabin';
   const color = roofColor(kind, design);
+  const walls = design?.siding ?? look.walls;
+  const rise = roofRise(template);
+  const porch = porched(template);
+  const { widthShare, depthShare } = RULES.design.porch;
+  // The porch, and the middle of it, out from the middle of the building.
+  const porchW = w * widthShare;
+  const porchD = d * depthShare;
+  const porchAt = (d + porchD) / 2;
   const chimney = Math.max(2, w * 0.06);
 
   return (
     <group position={toWorld(centre, side)} rotation={[0, yaw(rotation), 0]}>
-      <Box size={[w, height, d]} at={[0, height / 2, 0]} color={look.walls} />
+      <Box size={[w, height, d]} at={[0, height / 2, 0]} color={walls} />
       <group position={[0, height, 0]}>
-        <Roof w={w} d={d} color={color} walls={look.walls} />
+        {design?.roofStyle === 'flat' ? (
+          <Box size={[w + 2, 1, d + 2]} at={[0, 0.5, 0]} color={color} />
+        ) : design?.roofStyle === 'hip' ? (
+          <HipRoof w={w} d={d} rise={rise} color={color} />
+        ) : (
+          <Roof w={w} d={d} color={color} walls={walls} />
+        )}
       </group>
       {/* The front faces south, toward the bottom of the map. */}
       <Box
@@ -120,27 +152,27 @@ export function Building({ item, side, windows }: { item: Built; side: number; w
       {home && (
         // Where the 2D map draws it, tall enough to clear the ridge.
         <Box
-          size={[chimney, d * 0.28 + 3, chimney]}
-          at={[w * 0.2 + chimney / 2, height + (d * 0.28 + 3) / 2, -d * 0.38 + chimney / 2]}
+          size={[chimney, rise + 3, chimney]}
+          at={[w * 0.2 + chimney / 2, height + (rise + 3) / 2, -d * 0.38 + chimney / 2]}
           color={TRIM.chimney}
         />
       )}
-      {kind === 'house' && (
+      {porch && (
         <>
-          <Box size={[w * 0.7, 0.8, d * 0.18]} at={[0, 0.4, d * 0.59]} color={TRIM.porch} />
-          <Box size={[w * 0.7, 0.5, d * 0.18]} at={[0, 8.6, d * 0.59]} color={color} />
+          <Box size={[porchW, 0.8, porchD]} at={[0, 0.4, porchAt]} color={TRIM.porch} />
+          <Box size={[porchW, 0.5, porchD]} at={[0, 8.6, porchAt]} color={color} />
           {[-1, -1 / 3, 1 / 3, 1].map((at) => (
             <Box
               key={at}
               size={[0.6, 8.2, 0.6]}
-              at={[at * (w * 0.35 - 0.5), 4.5, d * 0.68 - 0.5]}
+              at={[at * (porchW / 2 - 0.5), 4.5, d / 2 + porchD - 0.5]}
               color={TRIM.porch}
             />
           ))}
         </>
       )}
       {kind === 'barn' && (
-        <Box size={[6, 5, 6]} at={[0, height + d * 0.28 + 1, 0]} color={TRIM.cupola} />
+        <Box size={[6, 5, 6]} at={[0, height + rise + 1, 0]} color={TRIM.cupola} />
       )}
     </group>
   );

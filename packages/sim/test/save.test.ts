@@ -201,3 +201,13 @@ describe('a new game', () => {
     expect(s.incomeStreams.map((x) => x.id)).not.toContain(second!.id);
   });
 });
+
+it('opens a design saved before roof styles, siding and porches', () => {
+  const s = busyGame();
+  const old = clone(s);
+  for (const t of old.customTemplates) {
+    t.design = { stories: t.design!.stories, roofColor: t.design!.roofColor };
+    if (t.price.type === 'perSqft') delete t.price.roofBps;
+  }
+  expect(reload(old)).toEqual(old);
+});
