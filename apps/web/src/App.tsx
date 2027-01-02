@@ -1,6 +1,8 @@
 import { findTemplate, plotSide, type Id } from '@homestead/sim';
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
+import { CloudChoiceDialog } from './CloudChoiceDialog';
+import { createSession, SIGNED_IN, type SessionStore } from './cloud/session';
 import { EventDialog } from './EventDialog';
 import { FrameRate } from './FrameRate';
 import { Hud } from './Hud';
@@ -19,7 +21,7 @@ import { loadQuality, QUALITY, saveQuality } from './scene/quality';
 import { DEFAULT_HOUR } from './scene/daylight';
 import { TimeSlider } from './TimeSlider';
 import { SelectionBar } from './SelectionBar';
-import { gameStore } from './store';
+import { deviceStorage, gameStore } from './store';
 import { View3DLoader } from './View3DLoader';
 
 const TABS = {
@@ -33,10 +35,16 @@ const TABS = {
 
 export function App({ store = gameStore }: { store?: typeof gameStore }) {
   const epoch = useStore(store, (s) => s.epoch);
-  return <Screen key={epoch} store={store} />;
+  const [session] = useState(() => createSession(store, deviceStorage));
+  // Someone who signed in before carries on saving without opening the Family tab.
+  useEffect(() => {
+    if (localStorage.getItem(SIGNED_IN)) session.getState().connect();
+  }, [session]);
+  return <Screen key={epoch} store={store} session={session} />;
 }
 
-function Screen({ store }: { store: typeof gameStore }) {
+function Screen({ store, session }: { store: typeof gameStore; session: SessionStore }) {
+  const sync = useStore(session, (s) => s.sync);
   const { game, photo, notice, load, dispatch, setPhoto, newGame, dismissNotice } = useStore(store);
   const [starting, setStarting] = useState(false);
   const [tab, setTab] = useState<keyof typeof TABS>('build');
@@ -206,7 +214,7 @@ function Screen({ store }: { store: typeof gameStore }) {
           {tab === 'family' && (
             <>
               <FamilyPane game={game} dispatch={dispatch} />
-              <AccountSection />
+              <AccountSection session={session} />
             </>
           )}
           {tab === 'money' && <MoneyPane game={game} dispatch={dispatch} />}
@@ -223,6 +231,13 @@ function Screen({ store }: { store: typeof gameStore }) {
           onCancel={() => setStarting(false)}
           // A new game remounts the screen, which closes this.
           onStart={async (options, picture) => void (await newGame(options, picture))}
+        />
+      )}
+      {sync.status === 'choose' && (
+        <CloudChoiceDialog
+          device={game}
+          cloud={sync.cloud}
+          onChoose={(which) => session.getState().choose(which)}
         />
       )}
       <EventDialog game={game} onChoose={(choice) => dispatch({ type: 'resolveEvent', choice })} />

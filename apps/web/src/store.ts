@@ -40,6 +40,11 @@ export interface GameStore {
   /** Replaces the game, carrying the family over. False if it couldn't. */
   newGame(options: NewGameForm, photo: string | null): Promise<boolean>;
   dismissNotice(): void;
+  /** The sample's save, while it stands in for a game this device didn't have. */
+  placeholder: string | null;
+  clearPlaceholder(): void;
+  /** Takes a game saved elsewhere in place of this one. */
+  replace(game: GameState, photo: string | null): Promise<void>;
 }
 
 function describe(events: SimEvent[], before: GameState, after: GameState): string | null {
@@ -100,8 +105,10 @@ export function createGameStore(storage: SaveStorage, newSeed: () => number) {
         text = await storage.get(SAVE_KEY);
       } catch {
         canSave = false;
+        const sample = createSampleGame(newSeed());
         setState({
-          game: createSampleGame(newSeed()),
+          game: sample,
+          placeholder: saveGame(sample),
           notice: 'Couldn’t open saved games, so nothing will be saved this time.',
         });
         return;
@@ -121,7 +128,7 @@ export function createGameStore(storage: SaveStorage, newSeed: () => number) {
         });
       }
       const game = createSampleGame(newSeed());
-      setState({ game, notice: loaded ? loaded.reason : null });
+      setState({ game, placeholder: saveGame(game), notice: loaded ? loaded.reason : null });
       persist(game);
     }
 
@@ -173,15 +180,24 @@ export function createGameStore(storage: SaveStorage, newSeed: () => number) {
         return true;
       },
       dismissNotice: () => setState({ notice: null }),
+      placeholder: null,
+      clearPlaceholder: () => setState({ placeholder: null }),
+      async replace(game, photo) {
+        const old = getState().game?.plot.photo?.assetKey;
+        const assetKey = game.plot.photo?.assetKey;
+        if (photo && assetKey && !(await keepPhoto(assetKey, photo))) return;
+        setState({ game, photo, notice: null, epoch: getState().epoch + 1 });
+        persist(game);
+        if (old && old !== assetKey && canSave) await storage.del(old).catch(() => {});
+      },
     };
   });
 }
 
-export const gameStore = createGameStore(
-  {
-    get: (key) => get<string>(key),
-    set: (key, value) => set(key, value),
-    del: (key) => del(key),
-  },
-  () => Date.now() >>> 0,
-);
+export const deviceStorage: SaveStorage = {
+  get: (key) => get<string>(key),
+  set: (key, value) => set(key, value),
+  del: (key) => del(key),
+};
+
+export const gameStore = createGameStore(deviceStorage, () => Date.now() >>> 0);

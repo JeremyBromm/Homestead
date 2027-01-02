@@ -29,7 +29,17 @@ beforeAll(async () => {
     },
   });
 });
-beforeEach(() => env.clearFirestore());
+const FAMILY = ['dad', 'kid', 'mum'];
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  // The family list, which only the console can write.
+  await env.withSecurityRulesDisabled(async (admin) => {
+    for (const name of FAMILY) {
+      await setDoc(doc(admin.firestore(), `family/${name}@example.com`), {});
+    }
+  });
+});
 afterAll(() => env.cleanup());
 
 /** The database as one signed-in person sees it. */
@@ -57,6 +67,16 @@ test('a person can keep their own saves, and nobody else can reach them', async 
   await assertFails(setDoc(doc(as('stranger'), path), game(2)));
   await assertFails(deleteDoc(doc(as('stranger'), path)));
   await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), path)));
+});
+
+test('only family can use the cloud, and nobody can change who that is', async () => {
+  const stranger = as('stranger');
+  await assertFails(setDoc(doc(stranger, 'users/stranger/games/g'), game()));
+  await assertFails(setDoc(doc(stranger, 'users/stranger/photos/p'), { dataUrl: 'x' }));
+  await assertFails(setDoc(doc(stranger, 'family/stranger@example.com'), {}));
+  await assertFails(getDoc(doc(as('dad'), 'family/dad@example.com')));
+  // Capitals in the account's address still match the list.
+  await assertSucceeds(setDoc(doc(as('dad', 'Dad@Example.com'), 'users/dad/games/g'), game()));
 });
 
 test('an older copy cannot replace a newer one', async () => {
