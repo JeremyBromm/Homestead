@@ -26,7 +26,8 @@ Read `docs/GAME_DESIGN.md` before making design decisions. `prototype/index.html
 - Money is stored as integer cents. Never use floats for money.
 - Mobile first: design for a 390×844 portrait screen and 44px touch targets, then scale up.
 - 60fps target on a mid-range phone. The 3D view must have a low-quality setting and must not load until it's opened (lazy import).
-- Keep the 3D assets small: low-poly glTF/GLB, Draco-compressed, with instancing for repeated items (trees, fence posts, crops).
+- 3D models are built in code from simple low-poly shapes, with no model files, and repeated items (trees, fence posts, crops) are instanced.
+- Import nothing under `apps/web/src/view3d` except through the lazy loader (`View3DLoader.tsx`), so three.js is only downloaded when 3D is asked for.
 - Don't add a dependency without saying why in the PR or commit message.
 - Code and work items live on GitHub: one GitHub Issue per task, a branch per issue (`feat/123-short-name`), and a pull request that closes the issue. Use the `gh` CLI. CI/CD runs on GitHub Actions.
 

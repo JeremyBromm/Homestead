@@ -1,7 +1,14 @@
 import { createSampleGame, plotSide } from '@homestead/sim';
 import { describe, expect, it } from 'vitest';
 import { builtArea } from '../src/map/camera';
-import { lookingAt, startCamera, startSpot, tapTracker } from '../src/scene/camera3d';
+import {
+  flyStep,
+  LAP_SECONDS,
+  lookingAt,
+  startCamera,
+  startSpot,
+  tapTracker,
+} from '../src/scene/camera3d';
 import { sceneItems } from '../src/scene/model';
 
 const game = createSampleGame(1);
@@ -58,5 +65,33 @@ describe('telling a tap from a turn', () => {
     t.down(1, { x: 10, y: 10 });
     t.cancel(1);
     expect(t.up(1)).toBe(false);
+  });
+});
+
+describe('a fly-over', () => {
+  const goal = startCamera(game, 1);
+  const out = ({ position: p, target: t }: typeof goal) => Math.hypot(p[0] - t[0], p[2] - t[2]);
+
+  it('comes back round after one lap', () => {
+    let camera = goal;
+    for (let i = 0; i < LAP_SECONDS * 20; i++) camera = flyStep(camera, goal, 0.05);
+    camera.position.forEach((at, i) => expect(at).toBeCloseTo(goal.position[i]!));
+    expect(camera.target).toEqual(goal.target);
+  });
+
+  it('goes round rather than sitting still', () => {
+    const quarter = flyStep(goal, goal, LAP_SECONDS / 4);
+    expect(quarter.position[0] - quarter.target[0]).toBeCloseTo(out(goal));
+    expect(quarter.position[2] - quarter.target[2]).toBeCloseTo(0);
+  });
+
+  it('eases in from wherever the view was', () => {
+    const near = { position: [10, 20, 30], target: [0, 0, 0] } satisfies typeof goal;
+    let camera = flyStep(near, goal, 0.05);
+    // No jump at the start.
+    expect(out(camera)).toBeLessThan(out(near) + (out(goal) - out(near)) / 5);
+    for (let i = 0; i < 200; i++) camera = flyStep(camera, goal, 0.05);
+    expect(out(camera)).toBeCloseTo(out(goal), 0);
+    expect(camera.position[1]).toBeCloseTo(goal.position[1], 0);
   });
 });
