@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Inject,
@@ -50,6 +51,17 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: SignedInUser) {
     return { email: user.email };
+  }
+
+  /** Deletes the account and everything stored for it. */
+  @Delete('account')
+  @HttpCode(204)
+  async deleteAccount(
+    @CurrentUser() user: SignedInUser,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    await this.sessions.deleteAccount(user.id);
+    response.clearCookie(SESSION_COOKIE, cookie());
   }
 
   @Public()

@@ -1,5 +1,6 @@
 import 'reflect-metadata';
-import { UnauthorizedException, type INestApplication } from '@nestjs/common';
+import { UnauthorizedException } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, test } from 'vitest';
@@ -17,7 +18,7 @@ const fakeGoogle = {
   },
 };
 
-let app: INestApplication;
+let app: NestExpressApplication;
 let db: Db;
 let url: string;
 
@@ -26,7 +27,7 @@ beforeAll(async () => {
     .overrideProvider(GoogleVerifier)
     .useValue(fakeGoogle)
     .compile();
-  app = module.createNestApplication();
+  app = module.createNestApplication<NestExpressApplication>();
   setUp(app);
   await app.listen(0, '127.0.0.1');
   url = await app.getUrl();
