@@ -1,0 +1,94 @@
+rules_version = '2';
+
+// Who may read and write what. Tests are in packages/rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    // Invitations are stored in lower case.
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+    function data() {
+      return request.resource.data;
+    }
+    function changed() {
+      return data().diff(resource.data).affectedKeys();
+    }
+
+    function validGame(game) {
+      return game.name is string && game.name.size() >= 1 && game.name.size() <= 80
+        && game.data is string && game.data.size() <= 900000
+        && game.revision is int
+        && game.updatedAt == request.time;
+    }
+    // A write must follow the copy it was made from, so an older one can't replace a newer one.
+    function nextRevision() {
+      return data().revision == resource.data.revision + 1;
+    }
+    function validPhoto() {
+      return data().keys().hasOnly(['dataUrl'])
+        && data().dataUrl is string && data().dataUrl.size() <= 900000;
+    }
+
+    // Each person's own cloud saves.
+    match /users/{uid} {
+      function mine() {
+        return signedIn() && request.auth.uid == uid;
+      }
+      match /games/{gameId} {
+        allow read, delete: if mine();
+        allow create: if mine() && isNewGame();
+        allow update: if mine() && isGame() && nextRevision();
+
+        function isGame() {
+          return data().keys().hasOnly(['name', 'data', 'revision', 'updatedAt'])
+            && validGame(data());
+        }
+        function isNewGame() {
+          return isGame() && data().revision == 1;
+        }
+      }
+      match /photos/{photoId} {
+        allow read, delete: if mine();
+        allow create, update: if mine() && validPhoto();
+      }
+    }
+
+    // Shared homesteads: everyone invited can play; only the owner manages who is invited.
+    match /homesteads/{homesteadId} {
+      function invited(home) {
+        return signedIn() && myEmail() in home.memberEmails;
+      }
+      function owns(home) {
+        return signedIn() && request.auth.uid == home.ownerUid;
+      }
+      function validHome() {
+        return data().keys().hasOnly(
+            ['name', 'data', 'revision', 'updatedAt', 'ownerUid', 'memberEmails'])
+          && validGame(data())
+          && data().ownerUid is string
+          && data().memberEmails is list
+          && data().memberEmails.size() >= 1 && data().memberEmails.size() <= 20;
+      }
+
+      allow read: if invited(resource.data);
+      allow create: if validHome() && owns(data()) && invited(data()) && data().revision == 1;
+      allow update: if validHome() && invited(resource.data) && nextRevision()
+        && !changed().hasAny(['ownerUid'])
+        && (owns(resource.data) ? invited(data()) : !changed().hasAny(['memberEmails', 'name']));
+      allow delete: if owns(resource.data);
+
+      match /photos/{photoId} {
+        function home() {
+          return get(/databases/$(database)/documents/homesteads/$(homesteadId)).data;
+        }
+        allow read: if invited(home());
+        allow create, update: if invited(home()) && validPhoto();
+        allow delete: if owns(home());
+      }
+    }
+  }
+}

@@ -38,6 +38,7 @@ Read `docs/GAME_DESIGN.md` before making design decisions. `prototype/index.html
 - `pnpm build`: production build of the web app and the API
 - `pnpm test`: all tests except the browser ones
 - `pnpm test:db`: API tests against a real Postgres, set by `DATABASE_URL` in `apps/api/.env` (copy `.env.example`)
+- `pnpm test:rules`: Firestore security rules on the emulator (needs Java; CI runs it)
 - `pnpm e2e`: build the app and run the Playwright smoke test (uses the installed Edge)
 - `pnpm lint`: lint and type-check
 - `pnpm format`: Prettier over `apps/` and `packages/`

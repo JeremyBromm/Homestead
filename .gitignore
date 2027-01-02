@@ -4,6 +4,8 @@ coverage/
 .turbo/
 *.tsbuildinfo
 .env*
+firebase-debug.log
+firestore-debug.log
 !.env.example
 apps/api/src/generated/
 homestead-starter.zip

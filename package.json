@@ -9,6 +9,7 @@
     "build": "turbo run build",
     "test": "turbo run test",
     "test:db": "pnpm --filter @homestead/api test:db",
+    "test:rules": "pnpm --filter @homestead/rules test:rules",
     "lint": "eslint . && turbo run typecheck",
     "format": "prettier --write \"{apps,packages}/**/*.{ts,tsx,css}\" \"!**/dist/**\" \"!**/generated/**\"",
     "e2e": "pnpm --filter @homestead/web e2e"
