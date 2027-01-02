@@ -32,6 +32,13 @@ function fake(signIn: () => Promise<void> = async () => {}) {
       writePhoto: async () => {},
       deletePhoto: async () => {},
     }),
+    homes: () => ({
+      list: async () => [],
+      create: async () => 'h',
+      room: () => {
+        throw new Error('not used');
+      },
+    }),
   };
   return { service, write, load: async () => service, tell: (a: Account | null) => tell(a) };
 }

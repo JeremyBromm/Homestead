@@ -33,18 +33,43 @@ const TABS = {
   log: 'Log',
 };
 
-export function App({ store = gameStore }: { store?: typeof gameStore }) {
+export function App({
+  store = gameStore,
+  session: given,
+}: {
+  store?: typeof gameStore;
+  session?: SessionStore;
+}) {
   const epoch = useStore(store, (s) => s.epoch);
-  const [session] = useState(() => createSession(store, deviceStorage));
+  const [session] = useState(() => given ?? createSession(store, deviceStorage));
   // Someone who signed in before carries on saving without opening the Family tab.
   useEffect(() => {
     if (localStorage.getItem(SIGNED_IN)) session.getState().connect();
   }, [session]);
-  return <Screen key={epoch} store={store} session={session} />;
+  const open = useStore(session, (s) => s.open);
+  // A shared homestead stands in for this device's own game, which is left as it was.
+  return (
+    <Screen
+      key={open ? open.id : epoch}
+      store={open?.store ?? store}
+      own={store}
+      session={session}
+    />
+  );
 }
 
-function Screen({ store, session }: { store: typeof gameStore; session: SessionStore }) {
+function Screen({
+  store,
+  own,
+  session,
+}: {
+  store: typeof gameStore;
+  own: typeof gameStore;
+  session: SessionStore;
+}) {
   const sync = useStore(session, (s) => s.sync);
+  const shared = store !== own;
+  const ownGame = useStore(own, (s) => s.game);
   const { game, photo, notice, load, dispatch, setPhoto, newGame, dismissNotice } = useStore(store);
   const [starting, setStarting] = useState(false);
   const [tab, setTab] = useState<keyof typeof TABS>('build');
@@ -71,7 +96,21 @@ function Screen({ store, session }: { store: typeof gameStore; session: SessionS
     return () => clearTimeout(timer);
   }, [notice, dismissNotice]);
 
-  if (!game) return <p className="loading">Loading…</p>;
+  // This device's own game loads even while a shared one is showing.
+  useEffect(() => {
+    void own.getState().load();
+  }, [own]);
+
+  if (!game) {
+    return (
+      <div className="loading">
+        <p>{shared ? 'Opening the shared homestead…' : 'Loading…'}</p>
+        {shared && (
+          <button onClick={() => session.getState().leaveHome()}>Back to my own game</button>
+        )}
+      </div>
+    );
+  }
 
   const selected = game.items.find((i) => i.id === selectedId);
   const otherQuality = quality === 'low' ? 'standard' : 'low';
@@ -103,7 +142,8 @@ function Screen({ store, session }: { store: typeof gameStore; session: SessionS
     <>
       <Hud
         game={game}
-        onNew={() => setStarting(true)}
+        shared={shared}
+        onNew={shared ? undefined : () => setStarting(true)}
         onNextMonth={() => dispatch({ type: 'advanceMonth' })}
       />
       <div className="map-area">
@@ -233,9 +273,9 @@ function Screen({ store, session }: { store: typeof gameStore; session: SessionS
           onStart={async (options, picture) => void (await newGame(options, picture))}
         />
       )}
-      {sync.status === 'choose' && (
+      {sync.status === 'choose' && ownGame && (
         <CloudChoiceDialog
-          device={game}
+          device={ownGame}
           cloud={sync.cloud}
           onChoose={(which) => session.getState().choose(which)}
         />

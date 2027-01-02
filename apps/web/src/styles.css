@@ -194,6 +194,17 @@ main {
 .card li > b {
   white-space: nowrap;
 }
+.account form {
+  display: grid;
+  gap: 8px;
+  justify-self: stretch;
+}
+.account ul {
+  justify-self: stretch;
+}
+.loading button {
+  margin-top: 12px;
+}
 .account {
   display: grid;
   gap: 8px;
