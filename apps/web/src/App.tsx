@@ -7,6 +7,7 @@ import { Hud } from './Hud';
 import type { Point } from './map/camera';
 import { MapView } from './map/MapView';
 import { NewGameDialog } from './NewGameDialog';
+import { AccountSection } from './panes/AccountSection';
 import { BuildPane } from './panes/BuildPane';
 import { DesignPane, NEW_DESIGN } from './panes/DesignPane';
 import { FamilyPane } from './panes/FamilyPane';
@@ -202,7 +203,12 @@ function Screen({ store }: { store: typeof gameStore }) {
               }}
             />
           )}
-          {tab === 'family' && <FamilyPane game={game} dispatch={dispatch} />}
+          {tab === 'family' && (
+            <>
+              <FamilyPane game={game} dispatch={dispatch} />
+              <AccountSection />
+            </>
+          )}
           {tab === 'money' && <MoneyPane game={game} dispatch={dispatch} />}
           {tab === 'market' && <MarketPane game={game} dispatch={dispatch} />}
           {tab === 'log' && <LogPane game={game} />}

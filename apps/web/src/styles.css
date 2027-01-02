@@ -194,6 +194,11 @@ main {
 .card li > b {
   white-space: nowrap;
 }
+.account {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
 .bad {
   color: var(--red);
 }
