@@ -92,9 +92,12 @@ describe('a shared homestead', () => {
 
     dad.dispatch({ type: 'advanceMonth' });
     kid.dispatch({ type: 'advanceMonth' });
-    await until(() => expect(kid.state().notice).toMatch(/already ended/));
+    // Either one may get there first; the other is told.
+    const notices = () => `${dad.state().notice} ${kid.state().notice}`;
+    await until(() => expect(notices()).toMatch(/already ended/));
+    await until(() => expect(kid.state().game!.month).toBe(1));
+    await until(() => expect(dad.state().game!.month).toBe(1));
     expect((await game()).month).toBe(1);
-    expect(kid.state().game!.month).toBe(1);
   });
 
   it('keeps both of two different moves made together', async () => {
