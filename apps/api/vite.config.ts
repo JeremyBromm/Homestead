@@ -4,5 +4,6 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   build: { ssr: 'src/main.ts', target: 'node24', sourcemap: true },
   ssr: { noExternal: [/^@homestead\//] },
-  test: { include: ['test/**/*.test.ts'] },
+  // Loading Nest can pass the default 10 seconds when every package tests at once.
+  test: { include: ['test/**/*.test.ts'], hookTimeout: 60_000 },
 });
